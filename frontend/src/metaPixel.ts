@@ -17,11 +17,12 @@ let lastPath: string | undefined
 let pageTracked = false
 
 export function marketingConsent(): Consent | null {
+  if (fallbackConsent !== null) return fallbackConsent
   try {
     const value = window.localStorage.getItem(marketingConsentKey)
-    return value === 'accepted' || value === 'rejected' ? value : fallbackConsent
+    return value === 'accepted' || value === 'rejected' ? value : null
   } catch {
-    return fallbackConsent
+    return null
   }
 }
 
@@ -30,6 +31,9 @@ export function syncMarketingConsent() {
   frame?.remove()
   frame = undefined
   frameLoaded = false
+  if (pending.some(event => event.name === 'PageView' && event.params.page_path === lastPath)) {
+    pageTracked = false
+  }
   pending = []
 }
 
@@ -39,6 +43,9 @@ export function setMarketingConsent(value: Consent) {
     fallbackConsent = null
   } catch {
     fallbackConsent = value
+    if (value === 'rejected') {
+      try { window.localStorage.removeItem(marketingConsentKey) } catch { /* Keep the refusal in memory. */ }
+    }
   }
   syncMarketingConsent()
 }

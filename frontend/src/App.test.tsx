@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import App from './App'
 
@@ -84,7 +84,8 @@ describe('Ofertech', () => {
 
   it('opens the preliminary privacy policy from the public footer', async () => {
     render(<MemoryRouter initialEntries={['/']}><App /></MemoryRouter>)
-    fireEvent.click(screen.getByRole('link', { name: 'Política de Privacidade' }))
+    fireEvent.click(within(screen.getByRole('region', { name: 'Cookies de marketing' }))
+      .getByRole('link', { name: 'Política de Privacidade' }))
     expect(await screen.findByRole('heading', { name: 'Política de Privacidade' }, { timeout: 5000 })).toBeTruthy()
     expect(screen.getByText(/versão preliminar/i)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Exclusão de conta e dados' }).getAttribute('href')).toBe('/excluir-conta')

@@ -9,7 +9,6 @@ export function MarketingConsent() {
   const [allowMarketing, setAllowMarketing] = useState(choice === 'accepted')
 
   useEffect(() => {
-    if (!marketingEnabled) return
     function refreshChoice(event: StorageEvent) {
       if (event.key !== null && event.key !== marketingConsentKey) return
       syncMarketingConsent()
@@ -21,7 +20,6 @@ export function MarketingConsent() {
 
   useEffect(() => { trackPublicPage(pathname) }, [pathname, choice])
 
-  if (!marketingEnabled) return null
   function save(value: 'accepted' | 'rejected') {
     setMarketingConsent(value)
     setChoice(value)
@@ -42,6 +40,7 @@ export function MarketingConsent() {
   return <section aria-labelledby="marketing-consent-title" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl space-y-3 rounded-xl border border-slate-300 bg-white p-4 text-slate-900 shadow-xl sm:p-5">
     <h2 id="marketing-consent-title" className="font-bold">{preferences ? 'Preferências de cookies' : 'Cookies de marketing'}</h2>
     <p className="text-sm text-slate-700">Com sua autorização, usamos o Meta Pixel para medir visitas e resultados de anúncios. Você pode mudar sua escolha a qualquer momento. <Link to="/privacidade" className="underline">Política de Privacidade</Link></p>
+    {!marketingEnabled && <p className="text-sm text-slate-700">A medição de marketing está desativada neste momento.</p>}
     {preferences && <label className="flex items-center gap-2 text-sm">
       <input type="checkbox" checked={allowMarketing} onChange={event => setAllowMarketing(event.target.checked)} />
       Permitir cookies de marketing

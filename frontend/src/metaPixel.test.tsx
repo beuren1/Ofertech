@@ -33,6 +33,42 @@ function connectFrame() {
   return () => post.mock.calls.map(([message]) => message.event)
 }
 
+it('renders the consent banner even when the build has no Pixel ID', async () => {
+  vi.stubEnv('VITE_META_PIXEL_ID', '')
+  const { MarketingConsent } = await import('./components/MarketingConsent')
+  render(<MemoryRouter><MarketingConsent /></MemoryRouter>)
+  expect(screen.getByRole('heading', { name: 'Cookies de marketing' })).toBeTruthy()
+  expect(screen.getByText('A medição de marketing está desativada neste momento.')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Aceitar marketing' }))
+  expect(screen.getByRole('button', { name: 'Preferências de cookies' })).toBeTruthy()
+  expect(document.querySelector('iframe')).toBeNull()
+})
+
+it('honors a refusal when storage can read an old acceptance but cannot write', async () => {
+  const pixel = await import('./metaPixel')
+  vi.stubGlobal('localStorage', {
+    getItem: () => 'accepted',
+    setItem: () => { throw new Error('Storage unavailable') },
+    removeItem: () => { throw new Error('Storage unavailable') },
+  })
+  pixel.trackPublicPage('/')
+  expect(document.querySelector('iframe')).toBeTruthy()
+  pixel.setMarketingConsent('rejected')
+  expect(pixel.marketingConsent()).toBe('rejected')
+  pixel.trackPublicPage('/plans')
+  expect(document.querySelector('iframe')).toBeNull()
+})
+
+it('measures the visit after consent is granted again if the original frame never loaded', async () => {
+  const pixel = await import('./metaPixel')
+  pixel.setMarketingConsent('accepted')
+  pixel.trackPublicPage('/')
+  pixel.setMarketingConsent('rejected')
+  pixel.setMarketingConsent('accepted')
+  pixel.trackPublicPage('/')
+  expect(connectFrame()()).toEqual([{ name: 'PageView', params: { page_path: '/' } }])
+})
+
 it('waits for explicit consent, deduplicates public page views and stops after revocation', async () => {
   const { MarketingConsent } = await import('./components/MarketingConsent')
   render(<StrictMode><MemoryRouter initialEntries={['/?email=private@example.test#secret']}>

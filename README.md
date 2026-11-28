@@ -206,7 +206,8 @@ página pública e conferir a canonical declarada.
 
 Na Vercel, adicione `VITE_META_PIXEL_ID` em **Settings → Environment Variables**
 no ambiente **Production**. O valor é público e entra no bundle durante o build.
-Sem um ID numérico, a integração fica desativada. Publique manualmente e confira
+Sem um ID numérico, o banner continua disponível e o build avisa que o Pixel
+está desativado. Alterar a variável na Vercel só afeta builds futuros. Publique manualmente e confira
 os eventos em **Meta Events Manager → Test Events**, com o consentimento ligado
 e desligado. Mantenha o reconhecimento avançado automático e as regras
 automáticas de eventos desativados para esse Pixel.
