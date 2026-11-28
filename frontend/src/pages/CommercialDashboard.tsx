@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { apiBlobRequest, apiRequest, getErrorMessage, useAuth } from '../auth'
+import { AccountMenu } from '../components/AccountMenu'
 import type { Plan } from '../billing'
 import { BrandLink } from '../components/Brand'
 
@@ -333,7 +334,11 @@ export function CommercialDashboard() {
   return <div className="min-h-screen bg-slate-50 text-slate-900">
     <header className="border-b border-slate-200 bg-white">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
-        <BrandLink /><Link to="/dashboard" className="text-sm font-semibold text-indigo-700">Painel do cliente</Link>
+        <BrandLink />
+        <div className="flex items-center gap-3">
+          <Link to="/dashboard" className="text-sm font-semibold text-indigo-700">Painel do cliente</Link>
+          <AccountMenu />
+        </div>
       </div>
     </header>
     <main className="mx-auto max-w-7xl space-y-5 px-4 py-6 sm:px-8 sm:py-8">

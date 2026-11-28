@@ -1,13 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, WandSparkles, Library, History, CreditCard, Settings,
-  Moon, Sun, Menu, X, Sparkles, LogOut, Store, Newspaper, Printer, Video, Coins,
+  Moon, Sun, Menu, X, Sparkles, Store, Newspaper, Printer, Video, Coins,
   PanelLeftClose, PanelLeftOpen, ShieldCheck, Tag, Smartphone, Utensils, Tv
 } from 'lucide-react'
 import { apiRequest, useAuth } from '../auth'
 import { CREDIT_BALANCE_CHANGED, type Billing } from '../billing'
 import { BrandLink } from './Brand'
+import { AccountMenu } from './AccountMenu'
 
 export const editorLinks = [
   { to: '/generator', label: 'Criar promoção', icon: WandSparkles },
@@ -43,8 +44,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('sidebar') === 'collapsed')
   const sidebarAction = collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'
-  const navigate = useNavigate()
-  const { user, accessToken, logout, error } = useAuth()
+  const { user, accessToken, loading, error } = useAuth()
   const menuLinks = user ? nav : nav.filter(link => editorLinks.includes(link) || link.to === '/templates')
   const links = user?.commercial_admin ? [...menuLinks, adminLink] : menuLinks
   const iconLayout = collapsed ? 'lg:justify-center lg:px-0' : ''
@@ -71,18 +71,6 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
       window.removeEventListener(CREDIT_BALANCE_CHANGED, refresh)
     }
   }, [accessToken, userId])
-
-  const handleLogout = async () => {
-    await logout()
-    navigate('/login', { replace: true })
-  }
-  const displayName = user?.name || user?.email || ''
-  const initials = displayName
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(part => part[0])
-    .join('')
-    .toUpperCase()
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark)
@@ -135,12 +123,7 @@ export function DashboardLayout({ children }: { children: ReactNode }) {
             <button className="rounded-xl border border-slate-200 p-2.5 dark:border-slate-700" onClick={() => setDark(v => !v)} aria-label="Alternar tema">
               {dark ? <Sun size={18} /> : <Moon size={18} />}
             </button>
-            {user ? <><button className="flex items-center gap-2 rounded-xl p-1.5 pr-3 hover:bg-slate-100 dark:hover:bg-slate-800" onClick={() => navigate('/settings')}>
-              <span className="grid h-9 w-9 place-items-center rounded-lg bg-gradient-to-br from-indigo-500 to-violet-500 text-sm font-bold text-white">{initials}</span>
-              <span className="hidden text-left sm:block"><b className="block text-sm">{displayName}</b>{user?.profile.plan_name && <small className="text-slate-500">Plano {user.profile.plan_name}</small>}</span>
-            </button>
-            <button title="Sair" onClick={() => void handleLogout()} className="rounded-lg p-2 text-slate-400 hover:text-slate-700 dark:hover:text-white"><LogOut size={18} /></button></>
-              : <Link to="/login" className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Entrar</Link>}
+            {user ? <AccountMenu /> : !loading && <Link to="/login" className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white">Entrar</Link>}
           </div>
         </header>
         {error && <p role="alert" className="px-4 pt-3 text-sm text-red-600 sm:px-8">{error}</p>}

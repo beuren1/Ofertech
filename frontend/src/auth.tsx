@@ -2,9 +2,32 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 const hostname = globalThis.location?.hostname
 const localApiHost = hostname === '127.0.0.1' ? '127.0.0.1' : 'localhost'
-// Keep the refresh cookie first-party on the published Vercel site.
-const API_URL = (hostname === 'ofertech.vercel.app' ? '/api'
+const publishedHosts = ['www.ofertech.com.br', 'ofertech.com.br', 'ofertech.vercel.app']
+// All published hosts use the Vercel rewrite so the refresh cookie stays first-party.
+const API_URL = (hostname && publishedHosts.includes(hostname) ? '/api'
   : import.meta.env.VITE_API_URL || (import.meta.env.PROD ? '/api' : `http://${localApiHost}:8000/api`)).replace(/\/+$/, '')
+
+const pendingLogoutKey = 'ofertech.pendingLogout'
+
+function pendingLogout(value?: boolean) {
+  try {
+    if (value === true) globalThis.localStorage.setItem(pendingLogoutKey, '1')
+    if (value === false) globalThis.localStorage.removeItem(pendingLogoutKey)
+    return globalThis.localStorage.getItem(pendingLogoutKey) === '1'
+  } catch {
+    return false
+  }
+}
+
+function accessExpiry(token: string) {
+  try {
+    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const { exp } = JSON.parse(atob(payload))
+    return typeof exp === 'number' && Number.isFinite(exp) ? exp * 1000 : null
+  } catch {
+    return null
+  }
+}
 
 export type AuthUser = {
   id: number
@@ -137,6 +160,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const sessionRevision = useRef(0)
   const sessionToken = useRef<string | null>(null)
+  const refreshRequest = useRef<Promise<{ access: string }> | null>(null)
+  const logoutRequest = useRef<Promise<void> | null>(null)
+  const refresh = useCallback(() => {
+    refreshRequest.current ??= apiRequest<{ access: string }>('auth/refresh/', { method: 'POST' })
+      .finally(() => { refreshRequest.current = null })
+    return refreshRequest.current
+  }, [])
+  const clearSession = useCallback(() => {
+    sessionRevision.current += 1
+    sessionToken.current = null
+    setAccessToken(null)
+    setUser(null)
+  }, [])
+  const revokeSession = useCallback(() => {
+    logoutRequest.current ??= (async () => {
+      await refreshRequest.current?.catch(() => undefined)
+      await apiRequest('auth/logout/', { method: 'POST' })
+      pendingLogout(false)
+    })().finally(() => { logoutRequest.current = null })
+    return logoutRequest.current
+  }, [])
   const syncPlan = useCallback(({ code, name }: { code: string; name: string }, token: string) => {
     setUser(current => current && sessionToken.current === token && (current.profile.plan !== code || current.profile.plan_name !== name)
       ? { ...current, profile: { ...current.profile, plan: code, plan_name: name } }
@@ -148,7 +192,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const revision = sessionRevision.current
     const restoreSession = async () => {
       try {
-        const tokens = await apiRequest<{ access: string }>('auth/refresh/', { method: 'POST' })
+        if (pendingLogout()) {
+          await revokeSession()
+          return
+        }
+        const tokens = await refresh()
         const currentUser = await apiRequest<AuthUser>('auth/me/', { accessToken: tokens.access })
         if (active && revision === sessionRevision.current) {
           sessionToken.current = tokens.access
@@ -168,24 +216,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false
     }
-  }, [])
+  }, [refresh, revokeSession])
 
-  const clearSession = () => {
-    sessionRevision.current += 1
-    sessionToken.current = null
-    setAccessToken(null)
-    setUser(null)
-  }
+  useEffect(() => {
+    const expiresAt = accessToken && accessExpiry(accessToken)
+    if (!expiresAt) return
+    let active = true
+    const revision = sessionRevision.current
+    let timer: ReturnType<typeof setTimeout>
+    const renew = async () => {
+      try {
+        const tokens = await refresh()
+        if (!active || revision !== sessionRevision.current) return
+        sessionToken.current = tokens.access
+        setAccessToken(tokens.access)
+      } catch (reason) {
+        if (!active || revision !== sessionRevision.current) return
+        if (reason instanceof ApiError && reason.status === 401) clearSession()
+        else timer = setTimeout(renew, 15_000)
+      }
+    }
+    timer = setTimeout(renew, Math.max(0, expiresAt - Date.now() - 60_000))
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [accessToken, clearSession, refresh])
 
   const establishSession = async (access: string) => {
     const currentUser = await apiRequest<AuthUser>('auth/me/', { accessToken: access })
     sessionToken.current = access
     setAccessToken(access)
     setUser(currentUser)
+    if (pendingLogout()) pendingLogout(false)
   }
 
   const authenticate = async (email: string, password: string) => {
     setError(null)
+    await logoutRequest.current?.catch(() => undefined)
+    await refreshRequest.current?.catch(() => undefined)
     const tokens = await apiRequest<{ access: string }>('auth/login/', {
       method: 'POST',
       body: { username: email.trim().toLowerCase(), password },
@@ -199,6 +268,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (name: string, email: string, password: string) => {
     setError(null)
+    await logoutRequest.current?.catch(() => undefined)
+    await refreshRequest.current?.catch(() => undefined)
     const tokens = await apiRequest<{ access: string }>('auth/register/', {
       method: 'POST',
       body: { name, email, password },
@@ -208,12 +279,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     setError(null)
+    pendingLogout(true)
+    clearSession()
     try {
-      await apiRequest('auth/logout/', { method: 'POST' })
+      await revokeSession()
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível encerrar a sessão.')
-    } finally {
-      clearSession()
     }
   }
 

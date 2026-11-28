@@ -1,6 +1,9 @@
 import json
 from datetime import timedelta
+from io import BytesIO
 from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from django.contrib.auth import get_user_model
@@ -171,4 +174,64 @@ class ProductionPixTests(TestCase):
             self.assertEqual(PixOrder.objects.get(pk=result.data['id']).credits, 1000)
             attempts = api.call_count
             self.assertEqual(self.create('business').data['id'], result.data['id'])
+            self.key = uuid4()
+            self.assertEqual(self.create('business').data['id'], result.data['id'])
             self.assertEqual(api.call_count, attempts)
+
+    def test_pix_json_and_billing_type_rejection_in_both_environments(self):
+        configurations = (
+            ('production', 'api.asaas.com', 1, 'billing_type_unavailable_for_account',
+             'Pix não está habilitado para esta conta.'),
+            ('sandbox', 'api-sandbox.asaas.com', 0, 'billing_type_rejected',
+             'Forma de pagamento inválida.'),
+        )
+        for environment, host, days, category, description in configurations:
+            with self.subTest(environment=environment), override_settings(
+                ASAAS_ENVIRONMENT=environment, ASAAS_API_KEY=SANDBOX_KEY, ASAAS_WEBHOOK_TOKEN=SANDBOX_TOKEN,
+            ), patch('promoforge.asaas.build_opener') as opener:
+                transport = opener.return_value.open
+                response = transport.return_value.__enter__.return_value
+                response.status = 200
+                outbound_payments = []
+
+                def provider(request, *, timeout):
+                    path = urlsplit(request.full_url).path.removeprefix('/v3')
+                    payload = json.loads(request.data) if request.data else None
+                    if path == '/payments' and request.method == 'POST':
+                        outbound_payments.append(request)
+                        error = {'errors': [{'code': 'invalid_billingType', 'description': (
+                            f'{description}\nNome Privado 24971563792 private@example.test {PRODUCTION_KEY}'
+                        )}]}
+                        raise HTTPError(request.full_url, 400, 'Bad Request', {}, BytesIO(json.dumps(error).encode()))
+                    response.read.return_value = json.dumps(self.provider(path, request.method, payload)).encode()
+                    return transport.return_value
+
+                transport.side_effect = provider
+                with self.assertLogs('promoforge.asaas', 'WARNING') as logs:
+                    rejected = self.create()
+                self.assertEqual(rejected.status_code, 202)
+                self.assertEqual(rejected.data['status'], 'rejected')
+                self.assertFalse(rejected.data['open'])
+                order = PixOrder.objects.get(pk=rejected.data['id'])
+                self.assertIsNone(order.payment_id)
+                outbound, = outbound_payments
+                self.assertEqual(outbound.full_url, f'https://{host}/v3/payments')
+                self.assertEqual(json.loads(outbound.data), {
+                    'customer': order.customer_id, 'billingType': 'PIX', 'value': 19.99,
+                    'dueDate': (timezone.localdate() + timedelta(days=days)).isoformat(),
+                    'externalReference': order.reference, 'description': f'Ofertech {order.plan.name} - 30 dias',
+                    'interest': {'value': 0}, 'fine': {'value': 0}, 'discount': {'value': 0},
+                })
+                self.assertIn(f'codes=invalid_billingType description_category={category}', logs.output[0])
+                for private in (description, 'Nome Privado', '24971563792', 'private@example.test', PRODUCTION_KEY):
+                    self.assertNotIn(private, logs.output[0])
+                attempts = transport.call_count
+                self.assertEqual(self.create().data['id'], rejected.data['id'])
+                self.assertEqual(transport.call_count, attempts)
+                self.key = uuid4()
+                with self.assertLogs('promoforge.asaas', 'WARNING'):
+                    new_attempt = self.create()
+                self.assertNotEqual(new_attempt.data['id'], rejected.data['id'])
+                self.assertEqual(new_attempt.data['status'], 'rejected')
+                self.assertEqual(len(outbound_payments), 2)
+                self.assertNotEqual(json.loads(outbound_payments[1].data)['externalReference'], order.reference)

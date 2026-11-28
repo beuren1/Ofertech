@@ -120,4 +120,48 @@ describe('Ofertech', () => {
     await waitFor(() => expect(screen.getByText(/Bem-vindo de volta/i)).toBeTruthy())
     expect(screen.queryByText(/Olá,/i)).toBeNull()
   })
+
+  it('restores a private route on reload, keeps the session through the logo and blocks access after logout', async () => {
+    let refreshCookie = true
+    const storage = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    })
+    const fetchRequest = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/auth/refresh/')) {
+        expect(init?.credentials).toBe('include')
+        return refreshCookie ? Response.json({ access: 'restored-access' }) : Response.json({}, { status: 401 })
+      }
+      if (url.endsWith('/auth/me/')) {
+        expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer restored-access')
+        return Response.json({ id: 1, name: 'Ana', email: 'ana@example.test', profile: { plan: 'free' } })
+      }
+      if (url.endsWith('/auth/logout/')) {
+        refreshCookie = false
+        return new Response(null, { status: 205 })
+      }
+      return Response.json({})
+    })
+    vi.stubGlobal('fetch', fetchRequest)
+    const openPrivatePage = () => render(<MemoryRouter initialEntries={['/settings']}><App /></MemoryRouter>)
+    openPrivatePage()
+    const logo = await screen.findByRole('link', { name: 'Ofertech' })
+    fireEvent.click(logo)
+    fireEvent.click(screen.getByRole('link', { name: 'Ir ao painel' }))
+    expect(screen.getByText('Ana', { exact: true })).toBeTruthy()
+    expect(fetchRequest.mock.calls.filter(([url]) => url.endsWith('/auth/refresh/'))).toHaveLength(1)
+    expect(fetchRequest.mock.calls.some(([url]) => url.endsWith('/auth/logout/'))).toBe(false)
+
+    const summary = screen.getByLabelText('Menu da conta')
+    fireEvent.click(summary)
+    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
+    expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeTruthy()
+    await waitFor(() => expect(refreshCookie).toBe(false))
+    cleanup()
+    openPrivatePage()
+    expect(await screen.findByRole('heading', { name: 'Bem-vindo de volta' })).toBeTruthy()
+    expect(screen.queryByLabelText('Menu da conta')).toBeNull()
+  })
 })

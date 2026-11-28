@@ -200,24 +200,34 @@ examinar mensagens entre processos, use
 Os arquivos ficam na caixa privada `backend/mailbox` ou no caminho definido por
 `DJANGO_EMAIL_FILE_PATH`. Eles contêm links de recuperação e devem ser protegidos.
 
-Para envio real, configure no ambiente do processo, sem incluir segredos no
-repositório:
+Em produção, o serviço web do Render inicia o consumidor da fila junto com o
+Gunicorn ao executar `sh start-render.sh`. O backend padrão no Render usa a API
+HTTPS do Resend, que funciona em instâncias com portas SMTP bloqueadas.
+Verifique o domínio do remetente no Resend e mantenha o rastreamento de
+cliques desativado para preservar o link de recuperação.
 
-| Variável | Configuração |
+| Variável no Render | Configuração |
 | --- | --- |
-| `DJANGO_EMAIL_BACKEND` | `django.core.mail.backends.smtp.EmailBackend` |
-| `DJANGO_EMAIL_HOST`, `DJANGO_EMAIL_PORT` | Servidor e porta SMTP |
-| `DJANGO_EMAIL_HOST_USER`, `DJANGO_EMAIL_HOST_PASSWORD` | Credenciais do remetente, se exigidas pelo servidor |
-| `DJANGO_EMAIL_USE_TLS` ou `DJANGO_EMAIL_USE_SSL` | Ative apenas a opção exigida pelo servidor |
-| `DJANGO_DEFAULT_FROM_EMAIL` | Remetente verificado pelo servidor de e-mail |
-| `DJANGO_PASSWORD_RESET_URL` | URL HTTPS pública do frontend terminada em `/reset-password` |
+| `RESEND_API_KEY` | Chave secreta com permissão de envio para o domínio verificado |
+| `DJANGO_DEFAULT_FROM_EMAIL` | Remetente verificado, como `Ofertech <recuperacao@ofertech.com.br>` |
+| `DJANGO_EMAIL_BACKEND` | `promoforge.email_backend.ResendEmailBackend`, padrão do Render. Atualize se havia um backend explícito |
+| `DJANGO_CORS_ALLOWED_ORIGINS` | Os domínios `www.ofertech.com.br`, `ofertech.com.br` e `ofertech.vercel.app` já são permitidos via HTTPS. Use a variável apenas para origens adicionais explícitas |
 
-Execute `python manage.py process_password_reset_emails --watch` em um processo
-separado com o mesmo ambiente e banco do Django. O comando sem `--watch` faz
-uma rodada e pode ser chamado por um agendador existente. Se frontend e API
-tiverem origens distintas, inclua a origem HTTPS do frontend em
-`DJANGO_CORS_ALLOWED_ORIGINS`. Mantenha-os no mesmo site para que a política
-`SameSite=Lax` do cookie de sessão funcione na navegação.
+No Render, os links sempre usam `https://www.ofertech.com.br/reset-password`.
+Fora do Render, `DJANGO_PASSWORD_RESET_URL` define a URL usada nos e-mails.
+
+Na Vercel, deixe `VITE_API_URL` ausente ou configure `/api`. Os três domínios
+públicos passam pelo rewrite de `frontend/vercel.json`, que mantém o cookie
+`HttpOnly`, `Secure` e `SameSite=Lax` na origem usada pelo navegador. A Vercel
+já redireciona o domínio sem `www` para o domínio oficial. Os cookies são
+vinculados ao host em que o usuário entrou.
+As rotas de autenticação com cookie validam `Origin` no Django. A configuração
+`CSRF_TRUSTED_ORIGINS` não é exigida para essas rotas DRF.
+
+Fora do Render, execute `python manage.py process_password_reset_emails --watch`
+com o mesmo ambiente e banco do Django. Sem `--watch`, o comando processa um
+lote. Após publicar manualmente, confira o envio com uma conta de teste, abra o
+link recebido no domínio oficial e verifique o login com a nova senha.
 
 Os limites de autenticação usam o banco compartilhado entre instâncias. Com o
 túnel Cloudflare, só a origem local dedicada reconhece `CF-Connecting-IP`. Para
@@ -379,7 +389,14 @@ da tentativa. A linha identifica `GET /customers` (busca do pagador),
 do Asaas e os códigos técnicos conhecidos. `transport_error` indica falha
 de comunicação e `unexpected_customer` indica uma resposta de cadastro ou
 busca que não pôde ser vinculada com segurança. O log registra códigos
-desconhecidos como `unrecognized_code` e descarta descrições e dados pessoais.
+desconhecidos como `unrecognized_code`. Para `invalid_billingType`, o campo
+`description_category` registra `billing_type_unavailable_for_account` quando
+a descrição indica indisponibilidade na conta, ou `billing_type_rejected`
+quando o motivo permanece indeterminado. A descrição original e os dados
+pessoais são descartados. Em produção, confira a aprovação cadastral e a
+habilitação de cobranças Pix na conta associada à chave de produção. Se a
+rejeição persistir, peça ao suporte do Asaas que confirme a disponibilidade
+da modalidade para essa conta usando o horário, a operação e o código do erro.
 
 Para `401`, confira no Render a chave ativa do Sandbox, com o prefixo
 `$aact_hmlg_` completo e o `$` literal. Para `403`, confira as permissões

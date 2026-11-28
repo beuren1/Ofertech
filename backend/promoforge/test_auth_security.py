@@ -1,3 +1,4 @@
+import json
 from datetime import datetime, timedelta
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -18,7 +19,7 @@ from .models import AuthRateWindow, PasswordResetDelivery
 
 @override_settings(
     EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend',
-    PASSWORD_RESET_URL='https://app.ofertei.example/reset-password',
+    PASSWORD_RESET_URL='https://www.ofertech.com.br/reset-password',
 )
 class PasswordSecurityTests(APITestCase):
     request_url = '/api/auth/password-reset/'
@@ -71,6 +72,7 @@ class PasswordSecurityTests(APITestCase):
         self.assertIn('Ofertech', mail.outbox[0].alternatives[0].content)
         link = next(line for line in mail.outbox[0].body.splitlines() if line.startswith('https://'))
         parsed = urlsplit(link)
+        self.assertEqual(parsed.netloc, 'www.ofertech.com.br')
         self.assertEqual(parsed.path, '/reset-password')
         self.assertFalse(parsed.query)
         fields = parse_qs(parsed.fragment)
@@ -80,6 +82,28 @@ class PasswordSecurityTests(APITestCase):
         self.assertTrue(self.account.check_password(self.password))
         self.assertEqual(self.login().status_code, 401)
         self.assertEqual(self.login(password=self.password).status_code, 200)
+
+    @override_settings(
+        EMAIL_BACKEND='promoforge.email_backend.ResendEmailBackend',
+        DEFAULT_FROM_EMAIL='Ofertech <recuperacao@ofertech.com.br>',
+        RESEND_API_KEY='test-api-key',
+    )
+    def test_queue_sends_with_transactional_https_api(self):
+        self.assertEqual(self.reset_request(self.account.email).status_code, 202)
+        with patch('promoforge.email_backend.HTTPSConnection') as connection:
+            client = connection.return_value
+            client.getresponse.return_value.__enter__.return_value.status = 200
+            process_reset_deliveries()
+        connection.assert_called_once_with('api.resend.com', timeout=10)
+        args, kwargs = client.request.call_args
+        self.assertEqual(args, ('POST', '/emails'))
+        self.assertEqual(kwargs['headers']['Authorization'], 'Bearer test-api-key')
+        payload = json.loads(kwargs['body'])
+        self.assertEqual(payload['from'], 'Ofertech <recuperacao@ofertech.com.br>')
+        self.assertEqual(payload['to'], [self.account.email])
+        self.assertIn('https://www.ofertech.com.br/reset-password#uid=', payload['text'])
+        self.assertIn('https://www.ofertech.com.br/reset-password#uid=', payload['html'])
+        self.assertFalse(PasswordResetDelivery.objects.exists())
 
     def test_expired_invalid_unknown_uid_and_password_validation(self):
         now = datetime(2026, 11, 26, 12)
@@ -163,25 +187,28 @@ class PasswordSecurityTests(APITestCase):
         self.assertEqual(self.reset_request(self.account.email, HTTP_ORIGIN='https://other.example.test').status_code, 403)
         self.assertFalse(AuthRateWindow.objects.exists())
 
-    @override_settings(ON_RENDER=True, SESSION_COOKIE_SECURE=True, CORS_ALLOWED_ORIGINS=['https://ofertech.vercel.app'])
+    @override_settings(ON_RENDER=True, SESSION_COOKIE_SECURE=True, CORS_ALLOWED_ORIGINS=[
+        'https://www.ofertech.com.br', 'https://ofertech.com.br', 'https://ofertech.vercel.app',
+    ])
     def test_render_cookie_endpoints_require_trusted_origin(self):
         for endpoint in ('login', 'refresh', 'logout', 'register', 'password-reset', 'password-reset/confirm'):
             for origin in ({}, {'HTTP_ORIGIN': 'null'}, {'HTTP_ORIGIN': 'https://other.example.test'}):
                 response = self.client.post(f'/api/auth/{endpoint}/', {}, **origin)
                 self.assertEqual(response.status_code, 403)
 
-        origin = {'HTTP_ORIGIN': 'https://ofertech.vercel.app'}
-        response = self.login(**origin)
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response['Access-Control-Allow-Origin'], origin['HTTP_ORIGIN'])
-        cookie = response.cookies['promoforge_refresh']
-        self.assertTrue(cookie['secure'])
-        self.assertTrue(cookie['httponly'])
-        self.assertEqual(cookie['samesite'], 'Lax')
-        self.assertEqual(cookie['path'], '/api/auth/')
-        self.assertFalse(cookie['domain'])
-        self.assertEqual(self.client.post('/api/auth/refresh/', {}, **origin).status_code, 200)
-        self.assertEqual(self.client.post('/api/auth/logout/', {}, **origin).status_code, 205)
+        for host in ('www.ofertech.com.br', 'ofertech.com.br', 'ofertech.vercel.app'):
+            origin = {'HTTP_ORIGIN': f'https://{host}'}
+            response = self.login(**origin)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response['Access-Control-Allow-Origin'], origin['HTTP_ORIGIN'])
+            cookie = response.cookies['promoforge_refresh']
+            self.assertTrue(cookie['secure'])
+            self.assertTrue(cookie['httponly'])
+            self.assertEqual(cookie['samesite'], 'Lax')
+            self.assertEqual(cookie['path'], '/api/auth/')
+            self.assertFalse(cookie['domain'])
+            self.assertEqual(self.client.post('/api/auth/refresh/', {}, **origin).status_code, 200)
+            self.assertEqual(self.client.post('/api/auth/logout/', {}, **origin).status_code, 205)
 
     def test_email_login_supports_django_accounts_and_shares_the_username_limit(self):
         self.account.username = 'cliente-django'

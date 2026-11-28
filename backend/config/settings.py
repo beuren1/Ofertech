@@ -149,7 +149,11 @@ SIMPLE_JWT = {
 }
 
 PASSWORD_RESET_TIMEOUT = 30 * 60
-EMAIL_BACKEND = os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.locmem.EmailBackend')
+EMAIL_BACKEND = os.getenv(
+    'DJANGO_EMAIL_BACKEND',
+    'promoforge.email_backend.ResendEmailBackend' if ON_RENDER else 'django.core.mail.backends.locmem.EmailBackend',
+)
+RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
 EMAIL_FILE_PATH = Path(os.getenv('DJANGO_EMAIL_FILE_PATH', BASE_DIR / 'mailbox'))
 EMAIL_HOST = os.getenv('DJANGO_EMAIL_HOST', 'localhost')
 EMAIL_PORT = int(os.getenv('DJANGO_EMAIL_PORT', '587'))
@@ -158,9 +162,12 @@ EMAIL_HOST_PASSWORD = os.getenv('DJANGO_EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_SSL = env_bool('DJANGO_EMAIL_USE_SSL')
 EMAIL_USE_TLS = env_bool('DJANGO_EMAIL_USE_TLS') if 'DJANGO_EMAIL_USE_TLS' in os.environ else not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Ofertei <no-reply@localhost>')
-reset_url_from_env = os.getenv('DJANGO_PASSWORD_RESET_URL', '').strip()
-PASSWORD_RESET_URL = reset_url_from_env or 'http://localhost:5173/reset-password'
+DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Ofertech <no-reply@localhost>')
+OFFICIAL_PASSWORD_RESET_URL = 'https://www.ofertech.com.br/reset-password'
+PASSWORD_RESET_URL = (
+    OFFICIAL_PASSWORD_RESET_URL if ON_RENDER else
+    os.getenv('DJANGO_PASSWORD_RESET_URL', '').strip() or 'http://localhost:5173/reset-password'
+)
 try:
     reset_url = urlsplit(PASSWORD_RESET_URL)
     valid_reset_url = (
@@ -175,7 +182,7 @@ try:
 except ValueError:
     valid_reset_url = False
 if not valid_reset_url or (EMAIL_BACKEND.endswith('.smtp.EmailBackend') and (
-    not reset_url_from_env or reset_url.scheme != 'https' or not (EMAIL_USE_SSL or EMAIL_USE_TLS)
+    reset_url.scheme != 'https' or not (EMAIL_USE_SSL or EMAIL_USE_TLS)
 )):
     raise ImproperlyConfigured('Configure a URL pública HTTPS de recuperação e TLS ou SSL para SMTP.')
 if EMAIL_USE_SSL and EMAIL_USE_TLS:
@@ -193,10 +200,10 @@ except ValueError as error:
 if any(network.prefixlen == 0 for network in TRUSTED_AUTH_PROXY_NETWORKS):
     raise ImproperlyConfigured('A lista de proxies de autenticação exige redes restritas.')
 
-CORS_ALLOWED_ORIGINS = [] if ON_RENDER else [
-    'http://localhost:5173',
-    'http://127.0.0.1:5173',
-]
+CORS_ALLOWED_ORIGINS = (
+    ['https://www.ofertech.com.br', 'https://ofertech.com.br', 'https://ofertech.vercel.app']
+    if ON_RENDER else ['http://localhost:5173', 'http://127.0.0.1:5173']
+)
 for origin in os.getenv('DJANGO_CORS_ALLOWED_ORIGINS', '').split(','):
     origin = origin.strip().rstrip('/')
     if not origin:
@@ -214,7 +221,8 @@ for origin in os.getenv('DJANGO_CORS_ALLOWED_ORIGINS', '').split(','):
         valid_origin = False
     if not valid_origin:
         raise ImproperlyConfigured('DJANGO_CORS_ALLOWED_ORIGINS deve conter apenas origens HTTPS explícitas.')
-    CORS_ALLOWED_ORIGINS.append(origin)
+    if origin not in CORS_ALLOWED_ORIGINS:
+        CORS_ALLOWED_ORIGINS.append(origin)
 CORS_ALLOW_CREDENTIALS = True
 
 MP_ACCESS_TOKEN = os.getenv('MP_ACCESS_TOKEN', '').strip()

@@ -27,7 +27,7 @@ O backend aplica permissões de formato, recursos e quantidade e confirma os dé
 | Vercel | Raiz `frontend`, build Vite, rewrite `/api/*` para o serviço Render correto, fallback SPA e `VITE_API_URL` relativo a `/api` ou ausente para usar o padrão do build. Nenhum segredo em variáveis `VITE_*`. |
 | Render | Raiz `backend`, `DJANGO_DEBUG=False`, hosts explícitos, `DJANGO_SECRET_KEY` no cofre, `DATABASE_URL` apontando ao PostgreSQL permanente e `DJANGO_CORS_ALLOWED_ORIGINS` com a origem HTTPS exata. Revisar `migrate --plan` antes da troca e manter `sh start-render.sh`. |
 | Mídia | No Render use S3 privado e siga o [guia de R2](render-free-r2.md). O modo filesystem fica disponível no desenvolvimento local. |
-| E-mail | Validar SMTP, domínio e remetente. Definir `DJANGO_PASSWORD_RESET_URL` na origem pública e manter `process_password_reset_emails` em worker ou agendamento separado. |
+| E-mail | Configurar `RESEND_API_KEY` e `DJANGO_DEFAULT_FROM_EMAIL` no Render. O comando `sh start-render.sh` inicia o consumidor da fila e o link usa `https://www.ofertech.com.br/reset-password`. |
 | Disponibilidade | Monitorar `/api/health/` direto no Render e pelo domínio da Vercel, exigindo HTTP 200 e JSON `status=ok`. Monitorar também `/api/plans/`, erros HTTP 5xx, latência, filas e uso do disco. Nomear responsáveis pelos alertas. |
 
 A checagem de saúde local verifica o banco. Ela não verifica a entrega de e-mail nem a existência das fotos. Fotos de campanha, miniaturas e logotipos com referência a arquivo precisam do backup de mídia. Projetos que usam URLs externas também dependem de a origem continuar disponível. Rascunhos que ainda não foram salvos podem depender do navegador. Consulte [Render PostgreSQL](https://render.com/docs/postgresql-backups), [discos do Render](https://render.com/docs/disks) e [rewrites da Vercel](https://vercel.com/docs/routing/rewrites).
@@ -78,7 +78,7 @@ Rascunhos para revisão. Use remetente verificado e canal oficial. A recuperaç�
 - [ ] Validar preços, cotas, exportações, pagamento recusado, cancelamento, estorno e conciliação no ambiente de teste.
 - [ ] Fechar separação de ambientes e validar as credenciais e a aplicação comercial no Mercado Pago. Aprovação explícita antes de habilitar a primeira cobrança.
 - [ ] Completar e revisar Termos, Privacidade, reembolsos, exclusão de conta e atendimento. Testar os canais com uma solicitação real de homologação.
-- [ ] Confirmar remetente e fila SMTP. Ativar apenas mensagens cuja origem e idempotência tenham sido verificadas.
+- [ ] Confirmar o remetente e a entrega da fila pelo Resend. Ativar apenas mensagens cuja origem e idempotência tenham sido verificadas.
 - [ ] Validar monitoramento, alertas, retenção, restauração e responsáveis pelo atendimento. Aprovar a liberação em uma janela controlada.
 
 ## Alterações locais

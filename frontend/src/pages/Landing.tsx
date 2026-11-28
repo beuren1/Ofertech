@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Check, Layers, Newspaper, Pause, Play, Printer, Quote, Smartphone, Store, Tag, Tv, Utensils, Video, WandSparkles } from 'lucide-react'
 import { BrandFooter, BrandLink, BRAND, SLOGAN } from '../components/Brand'
+import { AccountMenu } from '../components/AccountMenu'
+import { useAuth } from '../auth'
 
 const promotions = [
   ['01_supermercado_alimentos', 'Promoção de alimentos de supermercado'],
@@ -110,12 +112,19 @@ function PromotionCarousel() {
 }
 
 export function LandingPage() {
+  const { user, loading } = useAuth()
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-5">
         <BrandLink />
         <nav className="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex"><a href="#recursos">Recursos</a><Link to="/plans">Planos</Link></nav>
-        <div className="flex gap-2"><Link to="/login" className="rounded-xl px-4 py-2.5 text-sm font-semibold">Entrar</Link><Link to="/generator" className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200">Começar grátis</Link></div>
+        <div className="flex items-center gap-2">
+          {!loading && (user ? <>
+            <Link to="/dashboard" className="rounded-xl px-4 py-2.5 text-sm font-semibold">Ir ao painel</Link>
+            <AccountMenu />
+          </> : <Link to="/login" className="rounded-xl px-4 py-2.5 text-sm font-semibold">Entrar</Link>)}
+          <Link to="/generator" className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-200">{user ? 'Criar promoção' : 'Começar grátis'}</Link>
+        </div>
       </header>
       <main>
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:py-28">

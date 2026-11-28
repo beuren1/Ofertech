@@ -1,9 +1,13 @@
+import logging
 from time import sleep
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
-from django.db import close_old_connections
+from django.db import InterfaceError, OperationalError, close_old_connections
 
 from ...auth_security import process_reset_deliveries
+
+logger = logging.getLogger(__name__)
 
 
 class Command(BaseCommand):
@@ -16,13 +20,20 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not 1 <= options['limit'] <= 100:
             raise CommandError('Informe um limite entre 1 e 100.')
-        process_reset_deliveries(limit=options['limit'])
+        if settings.EMAIL_BACKEND == 'promoforge.email_backend.ResendEmailBackend' and (
+            not settings.RESEND_API_KEY or settings.DEFAULT_FROM_EMAIL.endswith('@localhost>')
+        ):
+            logger.warning('auth.password_reset_mail_configuration_missing')
         if not options['watch']:
+            process_reset_deliveries(limit=options['limit'])
             return
         while True:
+            try:
+                close_old_connections()
+                process_reset_deliveries(limit=options['limit'])
+            except (InterfaceError, OperationalError):
+                logger.warning('auth.password_reset_queue_unavailable')
             try:
                 sleep(5)
             except KeyboardInterrupt:
                 return
-            close_old_connections()
-            process_reset_deliveries(limit=options['limit'])

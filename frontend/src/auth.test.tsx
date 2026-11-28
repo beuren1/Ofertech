@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { apiRequest, AuthProvider } from './auth'
+import { apiRequest, AuthProvider, useAuth } from './auth'
 import { AuthPage } from './pages/Auth'
 
 function jsonResponse(payload: unknown, status = 200) {
@@ -12,11 +12,16 @@ function jsonResponse(payload: unknown, status = 200) {
   }
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.useRealTimers()
+})
 
 describe('API errors', () => {
-  it('refreshes the session through the public site origin', async () => {
-    vi.stubGlobal('location', new URL('https://ofertech.vercel.app/plans'))
+  it.each(['www.ofertech.com.br', 'ofertech.com.br', 'ofertech.vercel.app'])('uses the same-origin API on %s', async host => {
+    vi.stubEnv('VITE_API_URL', 'https://ofertech.onrender.com/api')
+    vi.stubGlobal('location', new URL(`https://${host}/plans`))
     const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ access: 'fixture-session' }))
     vi.stubGlobal('fetch', fetchMock)
     vi.resetModules()
@@ -41,6 +46,27 @@ describe('API errors', () => {
 })
 
 describe('authentication form', () => {
+  it('renews the access token before expiration without clearing the user', async () => {
+    vi.useFakeTimers()
+    const token = (seconds: number) => `header.${btoa(JSON.stringify({ exp: Date.now() / 1000 + seconds }))}.signature`
+    const first = token(120)
+    const renewed = token(1800)
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ access: first }))
+      .mockResolvedValueOnce(jsonResponse({ name: 'Ana' }))
+      .mockResolvedValueOnce(jsonResponse({ access: renewed }))
+    vi.stubGlobal('fetch', fetchMock)
+    function Session() {
+      const { user, accessToken } = useAuth()
+      return <output>{user?.name} {accessToken}</output>
+    }
+    await act(async () => { render(<AuthProvider><Session /></AuthProvider>) })
+    expect(screen.getByRole('status').textContent).toBe(`Ana ${first}`)
+    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
+    expect(screen.getByRole('status').textContent).toBe(`Ana ${renewed}`)
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
   it('creates an account through the API and authenticates it', async () => {
     const storage = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
     vi.stubGlobal('localStorage', storage)

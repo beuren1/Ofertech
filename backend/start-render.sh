@@ -6,4 +6,4 @@ python manage.py check_media_storage
 # Render Free não oferece a etapa de pre-deploy.
 python manage.py migrate --noinput
 
-exec gunicorn config.wsgi:application --bind "0.0.0.0:${PORT:-10000}"
+exec gunicorn config.wsgi:application --config python:config.gunicorn_render --bind "0.0.0.0:${PORT:-10000}"

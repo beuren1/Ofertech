@@ -22,6 +22,11 @@ SAFE_ERROR_CODES = {
     'invalid_cpfCnpj', 'invalid_name', 'invalid_customer', 'invalid_billingType',
     'forbidden', 'unauthorized', 'internal_error', 'rate_limit_exceeded',
 }
+ACCOUNT_BILLING_RESTRICTION = re.compile(
+    r'\bnão (?:está |é )?(?:habilitad[oa]|disponível|permitid[oa]) '
+    r'(?:para |nesta |nessa |na )(?:a |esta |essa |sua )?conta\b'
+    r'|\bconta não (?:está |é )?habilitada para\b',
+)
 
 
 class AsaasUnavailable(APIException):
@@ -96,27 +101,36 @@ def operation_name(method, path):
     return f'{method} /payments/{{id}}'
 
 
-def log_failure(operation, failure, *, status=None, codes=()):
+def log_failure(operation, failure, *, status=None, codes=(), description_category='-'):
     logger.warning(
-        'asaas.request_failed operation=%s failure=%s upstream_status=%s codes=%s',
+        'asaas.request_failed operation=%s failure=%s upstream_status=%s codes=%s description_category=%s',
         operation, failure, status if status is not None else '-', ','.join(codes) or '-',
+        description_category,
     )
 
 
-def error_codes(error):
+def error_details(error):
     try:
         payload = json.loads(error.read(16384))
     except (OSError, HTTPException, ValueError, RecursionError):
-        return ()
+        return (), '-'
     errors = payload.get('errors') if isinstance(payload, dict) else None
     if not isinstance(errors, list):
-        return ()
-    codes = []
+        return (), '-'
+    codes = set()
+    billing_type_descriptions = []
     for item in errors[:16]:
         code = item.get('code') if isinstance(item, dict) else None
         if isinstance(code, str):
-            codes.append(code if code in SAFE_ERROR_CODES else 'unrecognized_code')
-    return sorted(set(codes))
+            codes.add(code if code in SAFE_ERROR_CODES else 'unrecognized_code')
+        if code == 'invalid_billingType' and isinstance(item.get('description'), str):
+            billing_type_descriptions.append(' '.join(item['description'].casefold().split()))
+    category = '-'
+    if 'invalid_billingType' in codes:
+        category = 'billing_type_rejected'
+        if any(ACCOUNT_BILLING_RESTRICTION.search(description) for description in billing_type_descriptions):
+            category = 'billing_type_unavailable_for_account'
+    return sorted(codes), category
 
 
 def request(path, method='GET', data=None, *, query=None):
@@ -139,7 +153,8 @@ def request(path, method='GET', data=None, *, query=None):
             result = json.loads(response.read(1024 * 1024), parse_float=Decimal)
     except HTTPError as error:
         with error:
-            log_failure(operation, 'http_error', status=error.code, codes=error_codes(error))
+            codes, category = error_details(error)
+            log_failure(operation, 'http_error', status=error.code, codes=codes, description_category=category)
         raise AsaasError(error.code) from None
     except (URLError, OSError, HTTPException):
         log_failure(operation, 'transport_error', status=status)
