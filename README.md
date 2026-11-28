@@ -201,20 +201,23 @@ Os arquivos ficam na caixa privada `backend/mailbox` ou no caminho definido por
 `DJANGO_EMAIL_FILE_PATH`. Eles contêm links de recuperação e devem ser protegidos.
 
 Em produção, o serviço web do Render inicia o consumidor da fila junto com o
-Gunicorn ao executar `sh start-render.sh`. O backend padrão no Render usa a API
+Gunicorn ao executar `sh start-render.sh`. O backend no Render usa a API
 HTTPS do Resend, que funciona em instâncias com portas SMTP bloqueadas.
-Verifique o domínio do remetente no Resend e mantenha o rastreamento de
-cliques desativado para preservar o link de recuperação.
+Verifique `ofertech.com.br` no Resend e mantenha o rastreamento de cliques
+desativado para preservar o link de recuperação. O remetente é
+`Ofertech <contato@ofertech.com.br>`. Cada envio usa um timeout de 10 segundos
+na conexão HTTPS, e a fila limita as falhas a três tentativas por solicitação.
 
 | Variável no Render | Configuração |
 | --- | --- |
 | `RESEND_API_KEY` | Chave secreta com permissão de envio para o domínio verificado |
-| `DJANGO_DEFAULT_FROM_EMAIL` | Remetente verificado, como `Ofertech <recuperacao@ofertech.com.br>` |
-| `DJANGO_EMAIL_BACKEND` | `promoforge.email_backend.ResendEmailBackend`, padrão do Render. Atualize se havia um backend explícito |
 | `DJANGO_CORS_ALLOWED_ORIGINS` | Os domínios `www.ofertech.com.br`, `ofertech.com.br` e `ofertech.vercel.app` já são permitidos via HTTPS. Use a variável apenas para origens adicionais explícitas |
 
-No Render, os links sempre usam `https://www.ofertech.com.br/reset-password`.
-Fora do Render, `DJANGO_PASSWORD_RESET_URL` define a URL usada nos e-mails.
+Com o Resend, os links sempre usam `https://www.ofertech.com.br/reset-password`.
+Para usar o Resend fora do Render, defina
+`DJANGO_EMAIL_BACKEND=promoforge.email_backend.ResendEmailBackend` e
+`RESEND_API_KEY`. Com o backend de e-mail local, `DJANGO_PASSWORD_RESET_URL`
+define a URL usada nos e-mails.
 
 Na Vercel, deixe `VITE_API_URL` ausente ou configure `/api`. Os três domínios
 públicos passam pelo rewrite de `frontend/vercel.json`, que mantém o cookie

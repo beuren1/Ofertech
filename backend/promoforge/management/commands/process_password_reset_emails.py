@@ -20,9 +20,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not 1 <= options['limit'] <= 100:
             raise CommandError('Informe um limite entre 1 e 100.')
-        if settings.EMAIL_BACKEND == 'promoforge.email_backend.ResendEmailBackend' and (
-            not settings.RESEND_API_KEY or settings.DEFAULT_FROM_EMAIL.endswith('@localhost>')
-        ):
+        if settings.EMAIL_BACKEND == settings.RESEND_EMAIL_BACKEND and not settings.RESEND_API_KEY:
             logger.warning('auth.password_reset_mail_configuration_missing')
         if not options['watch']:
             process_reset_deliveries(limit=options['limit'])

@@ -149,9 +149,10 @@ SIMPLE_JWT = {
 }
 
 PASSWORD_RESET_TIMEOUT = 30 * 60
-EMAIL_BACKEND = os.getenv(
-    'DJANGO_EMAIL_BACKEND',
-    'promoforge.email_backend.ResendEmailBackend' if ON_RENDER else 'django.core.mail.backends.locmem.EmailBackend',
+RESEND_EMAIL_BACKEND = 'promoforge.email_backend.ResendEmailBackend'
+EMAIL_BACKEND = (
+    RESEND_EMAIL_BACKEND if ON_RENDER else
+    os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.locmem.EmailBackend')
 )
 RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
 EMAIL_FILE_PATH = Path(os.getenv('DJANGO_EMAIL_FILE_PATH', BASE_DIR / 'mailbox'))
@@ -162,10 +163,13 @@ EMAIL_HOST_PASSWORD = os.getenv('DJANGO_EMAIL_HOST_PASSWORD', '')
 EMAIL_USE_SSL = env_bool('DJANGO_EMAIL_USE_SSL')
 EMAIL_USE_TLS = env_bool('DJANGO_EMAIL_USE_TLS') if 'DJANGO_EMAIL_USE_TLS' in os.environ else not EMAIL_USE_SSL
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Ofertech <no-reply@localhost>')
+DEFAULT_FROM_EMAIL = (
+    'Ofertech <contato@ofertech.com.br>' if EMAIL_BACKEND == RESEND_EMAIL_BACKEND else
+    os.getenv('DJANGO_DEFAULT_FROM_EMAIL', 'Ofertech <no-reply@localhost>')
+)
 OFFICIAL_PASSWORD_RESET_URL = 'https://www.ofertech.com.br/reset-password'
 PASSWORD_RESET_URL = (
-    OFFICIAL_PASSWORD_RESET_URL if ON_RENDER else
+    OFFICIAL_PASSWORD_RESET_URL if EMAIL_BACKEND == RESEND_EMAIL_BACKEND else
     os.getenv('DJANGO_PASSWORD_RESET_URL', '').strip() or 'http://localhost:5173/reset-password'
 )
 try:

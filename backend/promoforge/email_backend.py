@@ -1,27 +1,31 @@
 import json
-from http.client import HTTPSConnection
+from http.client import HTTPException, HTTPSConnection
 
 from django.conf import settings
 from django.core.mail.backends.base import BaseEmailBackend
 
 
+class ResendDeliveryError(RuntimeError):
+    pass
+
+
 class ResendEmailBackend(BaseEmailBackend):
     def send_messages(self, email_messages):
         sent = 0
-        for message in email_messages:
+        for message in email_messages or ():
             try:
                 self._send(message)
-            except Exception:
+            except (OSError, HTTPException, ResendDeliveryError):
                 if not self.fail_silently:
                     # Provider errors can contain message content or recipient details.
-                    raise RuntimeError('Falha no envio pelo serviço de e-mail transacional.') from None
+                    raise ResendDeliveryError('Falha no envio pelo Resend.') from None
             else:
                 sent += 1
         return sent
 
     def _send(self, message):
         if not settings.RESEND_API_KEY:
-            raise ValueError('Configure RESEND_API_KEY.')
+            raise ResendDeliveryError('Configure RESEND_API_KEY.')
         payload = {
             'from': message.from_email,
             'to': message.recipients(),
@@ -42,6 +46,6 @@ class ResendEmailBackend(BaseEmailBackend):
             })
             with connection.getresponse() as response:
                 if not 200 <= response.status < 300:
-                    raise RuntimeError('O serviço de e-mail recusou o envio.')
+                    raise ResendDeliveryError('O Resend recusou o envio.')
         finally:
             connection.close()

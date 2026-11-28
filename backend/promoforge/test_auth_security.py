@@ -85,7 +85,7 @@ class PasswordSecurityTests(APITestCase):
 
     @override_settings(
         EMAIL_BACKEND='promoforge.email_backend.ResendEmailBackend',
-        DEFAULT_FROM_EMAIL='Ofertech <recuperacao@ofertech.com.br>',
+        DEFAULT_FROM_EMAIL='Ofertech <contato@ofertech.com.br>',
         RESEND_API_KEY='test-api-key',
     )
     def test_queue_sends_with_transactional_https_api(self):
@@ -99,10 +99,37 @@ class PasswordSecurityTests(APITestCase):
         self.assertEqual(args, ('POST', '/emails'))
         self.assertEqual(kwargs['headers']['Authorization'], 'Bearer test-api-key')
         payload = json.loads(kwargs['body'])
-        self.assertEqual(payload['from'], 'Ofertech <recuperacao@ofertech.com.br>')
+        self.assertEqual(payload['from'], 'Ofertech <contato@ofertech.com.br>')
         self.assertEqual(payload['to'], [self.account.email])
         self.assertIn('https://www.ofertech.com.br/reset-password#uid=', payload['text'])
         self.assertIn('https://www.ofertech.com.br/reset-password#uid=', payload['html'])
+        self.assertFalse(PasswordResetDelivery.objects.exists())
+
+    @override_settings(
+        EMAIL_BACKEND='promoforge.email_backend.ResendEmailBackend',
+        RESEND_API_KEY='test-api-key',
+    )
+    def test_resend_rate_limit_timeout_and_server_error_are_retried_without_sensitive_logs(self):
+        self.assertEqual(self.reset_request(self.account.email).status_code, 202)
+        now = timezone.now()
+        with patch('promoforge.email_backend.HTTPSConnection') as connection:
+            client = connection.return_value
+            response = client.getresponse.return_value.__enter__.return_value
+            with self.assertLogs('promoforge.auth_security', level='WARNING') as events:
+                for attempt, failure in enumerate((429, TimeoutError('private response content'), 503), start=1):
+                    with self.subTest(attempt=attempt), patch(
+                        'promoforge.auth_security.timezone.now', return_value=now + timedelta(minutes=3 * attempt),
+                    ):
+                        response.status = failure
+                        client.getresponse.side_effect = failure if isinstance(failure, Exception) else None
+                        process_reset_deliveries()
+                        if attempt < 3:
+                            self.assertEqual(PasswordResetDelivery.objects.get().attempts, attempt)
+            self.assertEqual(client.close.call_count, 3)
+            response.read.assert_not_called()
+        self.assertEqual(events.output, [
+            'WARNING:promoforge.auth_security:auth.password_reset_delivery_failed',
+        ] * 3)
         self.assertFalse(PasswordResetDelivery.objects.exists())
 
     def test_expired_invalid_unknown_uid_and_password_validation(self):
