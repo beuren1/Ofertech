@@ -155,6 +155,25 @@ EMAIL_BACKEND = (
     os.getenv('DJANGO_EMAIL_BACKEND', 'django.core.mail.backends.locmem.EmailBackend')
 )
 RESEND_API_KEY = os.getenv('RESEND_API_KEY', '').strip()
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {'auth_console': {'format': '%(levelname)s %(message)s'}},
+    'handlers': {
+        'auth_console': {
+            'class': 'logging.StreamHandler',
+            'stream': 'ext://sys.stdout',
+            'formatter': 'auth_console',
+        },
+    },
+    'loggers': {
+        name: {'handlers': ['auth_console'], 'level': 'INFO', 'propagate': False}
+        for name in (
+            'promoforge.auth_security',
+            'promoforge.management.commands.process_password_reset_emails',
+        )
+    },
+}
 EMAIL_FILE_PATH = Path(os.getenv('DJANGO_EMAIL_FILE_PATH', BASE_DIR / 'mailbox'))
 EMAIL_HOST = os.getenv('DJANGO_EMAIL_HOST', 'localhost')
 EMAIL_PORT = int(os.getenv('DJANGO_EMAIL_PORT', '587'))

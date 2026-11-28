@@ -6,7 +6,10 @@ from django.core.mail.backends.base import BaseEmailBackend
 
 
 class ResendDeliveryError(RuntimeError):
-    pass
+    def __init__(self, reason, status=None):
+        super().__init__('Falha no envio pelo Resend.')
+        self.reason = reason
+        self.status = status
 
 
 class ResendEmailBackend(BaseEmailBackend):
@@ -15,17 +18,16 @@ class ResendEmailBackend(BaseEmailBackend):
         for message in email_messages or ():
             try:
                 self._send(message)
-            except (OSError, HTTPException, ResendDeliveryError):
+            except ResendDeliveryError:
                 if not self.fail_silently:
-                    # Provider errors can contain message content or recipient details.
-                    raise ResendDeliveryError('Falha no envio pelo Resend.') from None
+                    raise
             else:
                 sent += 1
         return sent
 
     def _send(self, message):
         if not settings.RESEND_API_KEY:
-            raise ResendDeliveryError('Configure RESEND_API_KEY.')
+            raise ResendDeliveryError('missing_key')
         payload = {
             'from': message.from_email,
             'to': message.recipients(),
@@ -46,6 +48,10 @@ class ResendEmailBackend(BaseEmailBackend):
             })
             with connection.getresponse() as response:
                 if not 200 <= response.status < 300:
-                    raise ResendDeliveryError('O Resend recusou o envio.')
+                    raise ResendDeliveryError('http_error', response.status)
+        except TimeoutError:
+            raise ResendDeliveryError('timeout') from None
+        except (OSError, HTTPException, ValueError):
+            raise ResendDeliveryError('transport') from None
         finally:
             connection.close()

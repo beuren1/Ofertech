@@ -20,6 +20,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not 1 <= options['limit'] <= 100:
             raise CommandError('Informe um limite entre 1 e 100.')
+        logger.info('auth.password_reset_worker_started backend=%s watch=%s', settings.EMAIL_BACKEND, options['watch'])
         if settings.EMAIL_BACKEND == settings.RESEND_EMAIL_BACKEND and not settings.RESEND_API_KEY:
             logger.warning('auth.password_reset_mail_configuration_missing')
         if not options['watch']:

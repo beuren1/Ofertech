@@ -229,8 +229,28 @@ As rotas de autenticação com cookie validam `Origin` no Django. A configuraç�
 
 Fora do Render, execute `python manage.py process_password_reset_emails --watch`
 com o mesmo ambiente e banco do Django. Sem `--watch`, o comando processa um
-lote. Após publicar manualmente, confira o envio com uma conta de teste, abra o
-link recebido no domínio oficial e verifique o login com a nova senha.
+lote. Após publicar manualmente, confirme que o serviço web do Render usa o
+Start Command `sh start-render.sh`. Procure nos logs por
+`auth.password_reset_worker_started backend=promoforge.email_backend.ResendEmailBackend watch=True`
+e confira se não aparece `auth.password_reset_mail_configuration_missing`.
+
+Faça uma solicitação com uma conta ativa de teste depois de sair da janela de
+limites. O HTTP 202 é genérico. Nos logs, a sequência esperada é
+`auth.password_reset_queued`, `auth.password_reset_send_attempt provider=resend`
+e `auth.password_reset_send_accepted provider=resend`. Confirme o envio em
+Resend → Emails e abra o link na caixa de entrada.
+
+| Evento no log | Significado |
+| --- | --- |
+| `auth.rate_limited` | Solicitação limitada por IP, intervalo de cinco minutos por e-mail ou janela horária por e-mail, conforme `scope` |
+| `auth.password_reset_skipped` | Nenhuma conta cadastrada, nenhuma ativa ou conta inelegível, conforme `reason` |
+| `auth.password_reset_provider_failed` | Falha de configuração, timeout, transporte ou resposta HTTP do Resend. O log inclui a tentativa e, quando aplicável, o status HTTP |
+| `auth.password_reset_queue_expired` | Descarte de itens que ficaram na fila por 30 minutos |
+
+Se aparecer apenas `queued`, confira se o consumidor iniciou e se há erros de
+fila no mesmo serviço. Os limites são 20 solicitações por IP por janela de
+15 minutos, três por e-mail por janela de uma hora e um intervalo de cinco
+minutos entre solicitações do mesmo endereço.
 
 Os limites de autenticação usam o banco compartilhado entre instâncias. Com o
 túnel Cloudflare, só a origem local dedicada reconhece `CF-Connecting-IP`. Para

@@ -61,10 +61,20 @@ class PasswordSecurityTests(APITestCase):
         self.assertIn('no-store', known['Cache-Control'])
         self.assertEqual(len(mail.outbox), 0)
         self.assertEqual(PasswordResetDelivery.objects.count(), 2)
-        repeated = self.reset_request(self.account.email.upper(), REMOTE_ADDR='192.0.2.20')
+        with self.assertLogs('promoforge.auth_security', level='WARNING') as limited_logs:
+            repeated = self.reset_request(self.account.email.upper(), REMOTE_ADDR='192.0.2.20')
+        self.assertEqual(limited_logs.output, [
+            'WARNING:promoforge.auth_security:auth.rate_limited scope=reset-email-cooldown',
+        ])
         self.assertEqual(repeated.data, known.data)
         self.assertEqual(PasswordResetDelivery.objects.count(), 2)
-        call_command('process_password_reset_emails')
+        with self.assertLogs('promoforge.auth_security', level='INFO') as delivery_logs:
+            call_command('process_password_reset_emails')
+        self.assertEqual([event.getMessage() for event in delivery_logs.records], [
+            'auth.password_reset_send_attempt provider=other',
+            'auth.password_reset_send_accepted provider=other',
+            'auth.password_reset_skipped reason=unregistered_email',
+        ])
         call_command('process_password_reset_emails')
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, [self.account.email])
@@ -93,7 +103,12 @@ class PasswordSecurityTests(APITestCase):
         with patch('promoforge.email_backend.HTTPSConnection') as connection:
             client = connection.return_value
             client.getresponse.return_value.__enter__.return_value.status = 200
-            process_reset_deliveries()
+            with self.assertLogs('promoforge.auth_security', level='INFO') as events:
+                process_reset_deliveries()
+        self.assertEqual([event.getMessage() for event in events.records], [
+            'auth.password_reset_send_attempt provider=resend',
+            'auth.password_reset_send_accepted provider=resend',
+        ])
         connection.assert_called_once_with('api.resend.com', timeout=10)
         args, kwargs = client.request.call_args
         self.assertEqual(args, ('POST', '/emails'))
@@ -127,9 +142,11 @@ class PasswordSecurityTests(APITestCase):
                             self.assertEqual(PasswordResetDelivery.objects.get().attempts, attempt)
             self.assertEqual(client.close.call_count, 3)
             response.read.assert_not_called()
-        self.assertEqual(events.output, [
-            'WARNING:promoforge.auth_security:auth.password_reset_delivery_failed',
-        ] * 3)
+        self.assertEqual([event.getMessage() for event in events.records], [
+            'auth.password_reset_provider_failed provider=resend reason=http_error http_status=429 attempt=1',
+            'auth.password_reset_provider_failed provider=resend reason=timeout http_status=- attempt=2',
+            'auth.password_reset_provider_failed provider=resend reason=http_error http_status=503 attempt=3',
+        ])
         self.assertFalse(PasswordResetDelivery.objects.exists())
 
     def test_expired_invalid_unknown_uid_and_password_validation(self):
@@ -196,6 +213,29 @@ class PasswordSecurityTests(APITestCase):
             self.assertEqual(self.confirm('bad-token').status_code, 400)
             self.assertEqual(self.confirm('bad-token').status_code, 429)
             self.assertEqual(self.confirm(default_token_generator.make_token(self.account), REMOTE_ADDR='192.0.2.15').status_code, 200)
+
+    def test_failed_enqueue_does_not_consume_cooldown(self):
+        with patch.object(PasswordResetDelivery.objects, 'create', side_effect=RuntimeError('queue failure')):
+            with self.assertRaisesMessage(RuntimeError, 'queue failure'):
+                self.reset_request(self.account.email)
+        self.assertEqual(AuthRateWindow.objects.count(), 1)
+        with self.assertLogs('promoforge.auth_security', level='INFO') as events, self.captureOnCommitCallbacks(execute=True):
+            self.assertEqual(self.reset_request(self.account.email).status_code, 202)
+            self.assertEqual(PasswordResetDelivery.objects.count(), 1)
+        self.assertEqual([event.getMessage() for event in events.records], ['auth.password_reset_queued'])
+
+    def test_hourly_email_limit_still_applies_after_cooldown(self):
+        now = timezone.now().replace(minute=0, second=0, microsecond=0)
+        for minutes in (0, 6, 12):
+            with patch('promoforge.auth_security.timezone.now', return_value=now + timedelta(minutes=minutes)):
+                self.assertEqual(self.reset_request(self.account.email).status_code, 202)
+        with (
+            patch('promoforge.auth_security.timezone.now', return_value=now + timedelta(minutes=18)),
+            self.assertLogs('promoforge.auth_security', level='WARNING') as events,
+        ):
+            self.assertEqual(self.reset_request(self.account.email).status_code, 202)
+        self.assertEqual([event.getMessage() for event in events.records], ['auth.rate_limited scope=reset-email-hour'])
+        self.assertEqual(PasswordResetDelivery.objects.count(), 3)
 
     def test_delivery_retries_are_bounded_and_do_not_log_the_email_or_exception(self):
         self.reset_request(self.account.email)

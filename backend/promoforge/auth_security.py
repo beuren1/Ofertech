@@ -22,6 +22,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 
+from .email_backend import ResendDeliveryError
 from .models import AuthRateWindow, PasswordResetDelivery
 
 
@@ -124,12 +125,14 @@ def queue_reset(request, email):
     ip_key, _ = take_rate('reset-request-ip', client_ip(request), RESET_REQUEST_IP_LIMIT)
     if not ip_key:
         return
-    key, _ = take_rate('reset-email-cooldown', email, (1, int(RESET_EMAIL_COOLDOWN.total_seconds())), sliding=True)
-    if not key:
-        return
-    key, _ = take_rate('reset-email-hour', email, RESET_EMAIL_HOURLY_LIMIT)
-    if key:
-        PasswordResetDelivery.objects.create(email=email, available_at=timezone.now())
+    with transaction.atomic():
+        key, _ = take_rate('reset-email-cooldown', email, (1, int(RESET_EMAIL_COOLDOWN.total_seconds())), sliding=True)
+        if not key:
+            return
+        key, _ = take_rate('reset-email-hour', email, RESET_EMAIL_HOURLY_LIMIT)
+        if key:
+            PasswordResetDelivery.objects.create(email=email, available_at=timezone.now())
+            transaction.on_commit(lambda: logger.info('auth.password_reset_queued'))
 
 
 def parse_uid(encoded):
@@ -165,8 +168,14 @@ def apply_password_reset(user_id, token, password):
 
 
 def send_reset_email(email):
-    users = list(User.objects.filter(is_active=True, email__iexact=email).order_by('pk')[:2])
+    matches = User.objects.filter(email__iexact=email)
+    users = list(matches.filter(is_active=True).order_by('pk')[:2])
+    if not users:
+        reason = 'no_active_account' if matches.exists() else 'unregistered_email'
+        logger.info('auth.password_reset_skipped reason=%s', reason)
+        return
     if len(users) != 1 or not users[0].has_usable_password():
+        logger.info('auth.password_reset_skipped reason=ineligible_account')
         return
     user = users[0]
     fragment = urlencode({
@@ -181,13 +190,18 @@ def send_reset_email(email):
         [user.email],
     )
     message.attach_alternative(render_to_string('promoforge/password_reset_email.html', context), 'text/html')
+    provider = 'resend' if settings.EMAIL_BACKEND == settings.RESEND_EMAIL_BACKEND else 'other'
+    logger.info('auth.password_reset_send_attempt provider=%s', provider)
     if message.send() != 1:
         raise RuntimeError('E-mail não entregue.')
+    logger.info('auth.password_reset_send_accepted provider=%s', provider)
 
 
 def process_reset_deliveries(limit=25):
     now = timezone.now()
-    PasswordResetDelivery.objects.filter(created_at__lte=now - timedelta(minutes=30)).delete()
+    expired_count, _ = PasswordResetDelivery.objects.filter(created_at__lte=now - timedelta(minutes=30)).delete()
+    if expired_count:
+        logger.warning('auth.password_reset_queue_expired count=%s', expired_count)
     AuthRateWindow.objects.filter(expires_at__lte=now).delete()
     ready = PasswordResetDelivery.objects.filter(available_at__lte=now, attempts__lt=MAX_MAIL_ATTEMPTS)
     for delivery in list(ready.order_by('pk')[:limit]):
@@ -199,6 +213,12 @@ def process_reset_deliveries(limit=25):
         claimed = PasswordResetDelivery.objects.filter(pk=delivery.pk, lease=lease)
         try:
             send_reset_email(delivery.email)
+        except ResendDeliveryError as error:
+            logger.warning(
+                'auth.password_reset_provider_failed provider=resend reason=%s http_status=%s attempt=%s',
+                error.reason, error.status or '-', delivery.attempts + 1,
+            )
+            claimed.filter(attempts__gte=MAX_MAIL_ATTEMPTS).delete()
         except Exception:
             logger.warning('auth.password_reset_delivery_failed')
             claimed.filter(attempts__gte=MAX_MAIL_ATTEMPTS).delete()
