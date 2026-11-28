@@ -39,7 +39,7 @@ describe('Ofertech', () => {
     fireEvent.click(comment)
     expect(comment.getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('figure').textContent).toContain('Lojas de moda')
-    expect(document.title).toBe('Ofertech | Sua oferta merece destaque.')
+    expect(document.title).toBe('Gerador de promoções para lojas | Ofertech')
     expect(screen.getByRole('contentinfo').textContent).toContain('Ofertech')
   })
 

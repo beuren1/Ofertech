@@ -185,6 +185,23 @@ Consulte a documentação do [PostgreSQL no Render](https://render.com/docs/depl
 dos [discos persistentes](https://render.com/docs/disks) e dos
 [rewrites na Vercel](https://vercel.com/docs/routing/rewrites).
 
+### SEO da Ofertech
+
+O build do frontend gera, para as páginas públicas do sitemap, HTML inicial
+com título, descrição, conteúdo introdutório, links, canonical e metadados
+sociais. O React assume a navegação e os editores no navegador. As rotas
+privadas e compartilhadas usam o HTML inicial com `noindex` e recebem
+`X-Robots-Tag` na Vercel. O `robots.txt` restringe o rastreamento da API e
+permite que o Google leia o `noindex` das páginas quando encontrá-las.
+
+Ao adicionar uma página indexável, atualize `frontend/src/seo.ts`,
+`frontend/public/sitemap.xml` e a regra de páginas públicas de
+`frontend/vercel.json`. Após publicar manualmente, abra
+`https://www.ofertech.com.br/sitemap.xml` e confira se a resposta é XML.
+No Google Search Console, selecione a propriedade verificada, abra
+**Sitemaps** e envie esse endereço. Use **Inspeção de URL** para testar uma
+página pública e conferir a canonical declarada.
+
 ### Authentication
 
 O link **Esqueci minha senha** envia uma solicitação à fila do Django. A resposta

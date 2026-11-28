@@ -4,13 +4,14 @@ import { ArrowRight, Check, Layers, Newspaper, Pause, Play, Printer, Quote, Smar
 import { BrandFooter, BrandLink, BRAND, SLOGAN } from '../components/Brand'
 import { AccountMenu } from '../components/AccountMenu'
 import { useAuth } from '../auth'
+import { publicPages } from '../seo'
 
 const promotions = [
-  ['01_supermercado_alimentos', 'Promoção de alimentos de supermercado'],
-  ['02_supermercado_limpeza', 'Promoção de produtos de limpeza'],
-  ['03_farmacia_higiene', 'Promoção de produtos de higiene'],
-  ['04_farmacia_bem_estar', 'Promoção de produtos de bem-estar'],
-  ['05_gamer_eletronicos', 'Promoção de eletrônicos e produtos gamer'],
+  ['01_supermercado_alimentos', 'Promoção de alimentos de supermercado', 733],
+  ['02_supermercado_limpeza', 'Promoção de produtos de limpeza', 619],
+  ['03_farmacia_higiene', 'Promoção de produtos de higiene', 733],
+  ['04_farmacia_bem_estar', 'Promoção de produtos de bem-estar', 619],
+  ['05_gamer_eletronicos', 'Promoção de eletrônicos e produtos gamer', 619],
 ] as const
 
 const features = [
@@ -76,12 +77,19 @@ function ShopComments() {
 }
 
 function PromotionCarousel() {
-  const [active, setActive] = useState(0)
+  const [{ active, visited }, setSlide] = useState({ active: 0, visited: [0] })
   const [playing, setPlaying] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+
+  function select(index: number) {
+    setSlide(current => ({
+      active: index,
+      visited: current.visited.includes(index) ? current.visited : [...current.visited, index],
+    }))
+  }
 
   useEffect(() => {
     if (!playing) return
-    const timer = window.setTimeout(() => setActive(current => (current + 1) % promotions.length), 7000)
+    const timer = window.setTimeout(() => select((active + 1) % promotions.length), 7000)
     return () => window.clearTimeout(timer)
   }, [active, playing])
 
@@ -89,16 +97,17 @@ function PromotionCarousel() {
     <section id="exemplos" aria-label="Exemplos de artes promocionais" className="relative min-w-0 scroll-mt-8">
       <div aria-hidden="true" className="pointer-events-none absolute inset-6 rounded-full bg-indigo-100 blur-3xl" />
       <div className="relative isolate grid aspect-[3/2] place-items-center">
-        {promotions.map(([name, description], index) => (
+        {promotions.map(([name, description, height], index) => visited.includes(index) && (
           <img key={name} src={`${import.meta.env.BASE_URL}promotion-examples/${name}.jpg`}
-            alt={description} aria-hidden={index !== active}
+            alt={description} aria-hidden={index !== active} width={1100} height={height}
+            {...(index === 0 ? { fetchpriority: 'high' } : { decoding: 'async' })}
             className={`absolute inset-0 m-auto max-h-full w-full rounded-2xl object-contain shadow-xl transition-opacity duration-1000 motion-reduce:transition-none ${index === active ? 'opacity-100' : 'opacity-0'}`} />
         ))}
       </div>
       <div className="relative mt-3 flex items-center justify-center gap-0.5">
         {promotions.map(([name, description], index) => (
           <button key={name} type="button" aria-label={`Exibir: ${description}`} aria-pressed={index === active}
-            onClick={() => setActive(index)} className="grid size-8 place-items-center rounded-full">
+            onClick={() => select(index)} className="grid size-8 place-items-center rounded-full">
             <span aria-hidden="true" className={`h-2 rounded-full transition-[width,background-color] motion-reduce:transition-none ${index === active ? 'w-5 bg-indigo-600' : 'w-2 bg-slate-400'}`} />
           </button>
         ))}
@@ -130,7 +139,7 @@ export function LandingPage() {
         <section className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:py-28">
           <div>
             <h1 className="max-w-3xl text-5xl font-black leading-[1.05] tracking-tight sm:text-6xl">{SLOGAN}</h1>
-            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">Crie banners, encartes, cartazes, etiquetas e stories para sua loja. Publique cardápios e mantenha as ofertas rodando na TV pelo mesmo painel.</p>
+            <p className="mt-6 max-w-xl text-lg leading-8 text-slate-600">{publicPages['/'].description}</p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row"><Link to="/generator" className="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3.5 font-bold text-white shadow-xl shadow-indigo-200">Criar minha primeira arte <ArrowRight size={18} /></Link><Link to="/templates" className="rounded-xl border border-slate-200 px-6 py-3.5 text-center font-bold">Ver exemplos</Link></div>
             <div className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600"><span className="flex items-center gap-1.5"><Check size={16} className="text-emerald-600" /> Cadastro sem cartão</span><span className="flex items-center gap-1.5"><Check size={16} className="text-emerald-600" /> 10 créditos grátis por mês</span></div>
           </div>

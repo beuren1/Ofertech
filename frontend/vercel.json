@@ -1,9 +1,39 @@
 {
   "headers": [
     {
-      "source": "/reset-password",
+      "source": "/sitemap.xml",
+      "headers": [{ "key": "Content-Type", "value": "application/xml; charset=utf-8" }]
+    },
+    {
+      "source": "/robots.txt",
+      "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+    },
+    {
+      "source": "/:page(login|register|forgot-password|reset-password|dashboard|admin-dashboard|history|settings|store)/:path*{/}?",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/plans/pix/:path*{/}?",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }]
+    },
+    {
+      "source": "/reset-password{/}?",
       "headers": [
         { "key": "Cache-Control", "value": "no-store" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/tv/player/:path*{/}?",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "Referrer-Policy", "value": "no-referrer" }
+      ]
+    },
+    {
+      "source": "/cardapio/:path*{/}?",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
         { "key": "Referrer-Policy", "value": "no-referrer" }
       ]
     }
@@ -11,6 +41,10 @@
   "rewrites": [
     { "source": "/api/:path*/", "destination": "https://ofertech.onrender.com/api/:path*/" },
     { "source": "/api/:path*", "destination": "https://ofertech.onrender.com/api/:path*" },
-    { "source": "/((?!api(?:/|$)).*)", "destination": "/index.html" }
+    {
+      "source": "/:page(generator|bulk|flyers|print|labels|stories|menus|videos|tv|templates|plans|termos|privacidade|cancelamentos|ajuda|excluir-conta){/}?",
+      "destination": "/seo/:page.html"
+    },
+    { "source": "/((?!api(?:/|$)|assets(?:/|$)|seo(?:/|$)|sitemap\\.xml$|robots\\.txt$).*)", "destination": "/app.html" }
   ]
 }

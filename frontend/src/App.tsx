@@ -5,13 +5,8 @@ import { CreationLoginContext } from './creationLogin'
 import { AuthProvider, useAuth } from './auth'
 import { LandingPage } from './pages/Landing'
 import { AuthPage } from './pages/Auth'
-import { DashboardPage } from './pages/Dashboard'
 import { TemplatesPage } from './pages/Templates'
-import { HistoryPage } from './pages/History'
 import { PlansPage } from './pages/Plans'
-import { PixCheckoutPage } from './pages/PixCheckout'
-import { SettingsPage } from './pages/Settings'
-import { StorePage } from './pages/Store'
 import { BrandFooter, commercialLinks } from './components/Brand'
 import { PageMetadata } from './components/PageMetadata'
 const GeneratorPage = lazy(() => import('./pages/Generator').then(module => ({ default: module.GeneratorPage })))
@@ -23,6 +18,11 @@ const TvPlayerPage = lazy(() => import('./pages/TvPlayer').then(module => ({ def
 const CommercialDashboard = lazy(() => import('./pages/CommercialDashboard').then(module => ({ default: module.CommercialDashboard })))
 const ForgotPasswordPage = lazy(() => import('./pages/PasswordReset').then(module => ({ default: module.ForgotPasswordPage })))
 const ResetPasswordPage = lazy(() => import('./pages/PasswordReset').then(module => ({ default: module.ResetPasswordPage })))
+const DashboardPage = lazy(() => import('./pages/Dashboard').then(module => ({ default: module.DashboardPage })))
+const HistoryPage = lazy(() => import('./pages/History').then(module => ({ default: module.HistoryPage })))
+const PixCheckoutPage = lazy(() => import('./pages/PixCheckout').then(module => ({ default: module.PixCheckoutPage })))
+const SettingsPage = lazy(() => import('./pages/Settings').then(module => ({ default: module.SettingsPage })))
+const StorePage = lazy(() => import('./pages/Store').then(module => ({ default: module.StorePage })))
 
 function withLayout(page: ReactNode) {
   return <DashboardLayout><Suspense fallback={<LoadingPage />}>{page}</Suspense></DashboardLayout>

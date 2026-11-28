@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api$
+Disallow: /api/
+
+# As páginas privadas e compartilhadas podem ser lidas para que o noindex seja respeitado.
+Sitemap: https://www.ofertech.com.br/sitemap.xml
