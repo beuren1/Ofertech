@@ -9,6 +9,7 @@ import { TemplatesPage } from './pages/Templates'
 import { PlansPage } from './pages/Plans'
 import { BrandFooter, commercialLinks } from './components/Brand'
 import { PageMetadata } from './components/PageMetadata'
+import { MarketingConsent } from './components/MarketingConsent'
 const GeneratorPage = lazy(() => import('./pages/Generator').then(module => ({ default: module.GeneratorPage })))
 const BulkPage = lazy(() => import('./pages/Bulk').then(module => ({ default: module.BulkPage })))
 const FlyerPageEditor = lazy(() => import('./pages/Flyer').then(module => ({ default: module.FlyerPageEditor })))
@@ -61,6 +62,7 @@ export default function App() {
   return (
     <AuthProvider>
       <PageMetadata />
+      <MarketingConsent />
       <CreationLoginContext.Provider value={() => navigate('/login', { state: { editorLocation: location } })}>
         {/* Keep the editor mounted so the draft and uploaded photos survive sign-in. */}
         <div hidden={Boolean(resumeEditor)}>

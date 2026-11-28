@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { apiRequest } from './auth'
 import type { PixOrder } from './billing'
 import { PixCheckoutPage } from './pages/PixCheckout'
+import { trackPixCheckout, trackPixPurchase } from './metaPixel'
 
 const { syncPlan } = vi.hoisted(() => ({ syncPlan: vi.fn() }))
 vi.mock('./auth', () => ({
@@ -11,6 +12,7 @@ vi.mock('./auth', () => ({
   getErrorMessage: String,
   useAuth: () => ({ accessToken: 'session', syncPlan }),
 }))
+vi.mock('./metaPixel', () => ({ trackPixCheckout: vi.fn(), trackPixPurchase: vi.fn() }))
 
 afterEach(() => {
   cleanup()
@@ -40,7 +42,7 @@ it('opens the hosted sandbox invoice in a separate tab while the order is pendin
 })
 
 it('shows the Pix QR and copy code, then updates after webhook confirmation', async () => {
-  let current = waiting
+  let current: PixOrder = { ...waiting, environment: 'production' }
   const writeText = vi.fn().mockResolvedValue(undefined)
   vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
   vi.mocked(apiRequest).mockImplementation(async (path) => {
@@ -54,14 +56,37 @@ it('shows the Pix QR and copy code, then updates after webhook confirmation', as
   </MemoryRouter>)
   await act(async () => {})
   expect(screen.getByText('Aguardando pagamento')).toBeTruthy()
+  expect(trackPixPurchase).not.toHaveBeenCalled()
   expect(screen.getByRole('img', { name: 'QR Code Pix da cobrança' }).getAttribute('src')).toBe('data:image/png;base64,YWJj')
   await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copiar código Pix' })) })
   expect(writeText).toHaveBeenCalledWith('pix-code')
 
-  current = { ...waiting, status: 'approved', paid_until: '2026-12-27', can_cancel: false, open: false }
+  current = { ...current, status: 'approved', paid_until: '2026-12-27', can_cancel: false, open: false }
   await act(async () => { await vi.advanceTimersByTimeAsync(6000) })
   expect(screen.getByText('Pagamento aprovado')).toBeTruthy()
   expect(screen.getByText(/plano ativado e créditos liberados/i)).toBeTruthy()
   expect(screen.queryByRole('img', { name: 'QR Code Pix da cobrança' })).toBeNull()
   expect(syncPlan).toHaveBeenCalledWith(plan, 'session')
+  expect(trackPixPurchase).toHaveBeenCalledTimes(1)
+  expect(trackPixPurchase).toHaveBeenCalledWith('test-order', '19.99')
+})
+
+it('measures an available production checkout and ignores an approved sandbox order', async () => {
+  vi.mocked(apiRequest).mockImplementation(async path => {
+    if (path === 'plans/') return [plan]
+    if (path === 'billing/') return { plan, pix_available: true, pix_environment: 'production' }
+    return { ...waiting, environment: 'sandbox', status: 'approved', paid_until: '2026-12-27', open: false }
+  })
+  const checkout = render(<MemoryRouter initialEntries={['/plans/pix/pro']}>
+    <Routes><Route path="/plans/pix/:planCode" element={<PixCheckoutPage />} /></Routes>
+  </MemoryRouter>)
+  expect(await screen.findByRole('button', { name: 'Gerar cobrança Pix' })).toBeTruthy()
+  expect(trackPixCheckout).toHaveBeenCalledTimes(1)
+  expect(trackPixCheckout).toHaveBeenCalledWith('19.99')
+  checkout.unmount()
+  render(<MemoryRouter initialEntries={['/plans/pix/pedido/test-order']}>
+    <Routes><Route path="/plans/pix/pedido/:orderId" element={<PixCheckoutPage />} /></Routes>
+  </MemoryRouter>)
+  expect(await screen.findByText('Pagamento aprovado')).toBeTruthy()
+  expect(trackPixPurchase).not.toHaveBeenCalled()
 })

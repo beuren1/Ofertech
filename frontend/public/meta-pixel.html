@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>Medição de marketing | Ofertech</title>
+  </head>
+  <body>
+    <script>
+      const siteOrigin = new URL(location.href).origin
+      let activePixel
+
+      function loadMetaPixel() {
+        // Meta Pixel base loader. Initialization and events are opt-in.
+        !function(f,b,e,v,n,t,s){
+          if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+          n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+          if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+          n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;
+          s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)
+        }(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      }
+
+      window.addEventListener('message', ({ source, origin, data }) => {
+        if (parent === window || source !== parent || origin !== siteOrigin
+          || data?.type !== 'ofertech-meta-pixel' || typeof data.pixelId !== 'string'
+          || !/^\d+$/.test(data.pixelId)) return
+
+        const { pixelId, event } = data
+        let params
+        switch (event?.name) {
+          case 'PageView':
+            if (typeof event.params?.page_path !== 'string' || !/^\/(?:[a-z-]+)?$/.test(event.params.page_path)) return
+            params = { page_path: event.params.page_path }
+            break
+          case 'CompleteRegistration':
+            params = {}
+            break
+          case 'InitiateCheckout':
+          case 'Purchase':
+            if (!Number.isFinite(event.params?.value) || event.params.value <= 0) return
+            params = { value: event.params.value, currency: 'BRL' }
+            break
+          default:
+            return
+        }
+
+        if (!activePixel) {
+          loadMetaPixel()
+          fbq('consent', 'grant')
+          fbq('set', 'autoConfig', false, pixelId)
+          fbq('init', pixelId)
+          activePixel = pixelId
+        }
+        if (activePixel === pixelId) fbq('trackSingle', pixelId, event.name, params)
+      })
+    </script>
+  </body>
+</html>

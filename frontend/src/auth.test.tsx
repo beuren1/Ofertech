@@ -3,6 +3,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { apiRequest, AuthProvider, useAuth } from './auth'
 import { AuthPage } from './pages/Auth'
+import { trackRegistration } from './metaPixel'
+
+vi.mock('./metaPixel', () => ({ trackRegistration: vi.fn() }))
 
 function jsonResponse(payload: unknown, status = 200) {
   return {
@@ -70,10 +73,12 @@ describe('authentication form', () => {
   it('creates an account through the API and authenticates it', async () => {
     const storage = { getItem: vi.fn(), setItem: vi.fn(), removeItem: vi.fn() }
     vi.stubGlobal('localStorage', storage)
+    let registrationSucceeds = false
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
       if (url.endsWith('/auth/refresh/')) return jsonResponse({ detail: 'Sessão não encontrada.' }, 401)
       if (url.endsWith('/auth/register/')) {
+        if (!registrationSucceeds) return jsonResponse({ email: ['E-mail indisponível.'] }, 400)
         return jsonResponse({ id: 1, access: 'temporary-access-token' }, 201)
       }
       if (url.endsWith('/auth/me/')) {
@@ -105,8 +110,14 @@ describe('authentication form', () => {
     fireEvent.change(screen.getByLabelText('E-mail'), { target: { value: 'ana@example.com' } })
     fireEvent.change(screen.getByLabelText('Senha'), { target: { value: 'senha-forte-987' } })
     fireEvent.click(screen.getByRole('button', { name: 'Criar conta grátis' }))
+    expect((await screen.findByRole('alert')).textContent).toBe('E-mail indisponível.')
+    expect(trackRegistration).not.toHaveBeenCalled()
+    registrationSucceeds = true
+    fireEvent.click(screen.getByRole('button', { name: 'Criar conta grátis' }))
 
     expect(await screen.findByText('Painel autenticado')).toBeTruthy()
+    expect(trackRegistration).toHaveBeenCalledTimes(1)
+    expect(trackRegistration).toHaveBeenCalledWith()
     const registration = fetchMock.mock.calls.find(([url]) => String(url).endsWith('/auth/register/'))
     expect(JSON.parse(String(registration?.[1]?.body))).toEqual({
       name: 'Ana Silva',

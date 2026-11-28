@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiRequest, getErrorMessage, useAuth } from '../auth'
 import type { Billing, PixOrder, Plan } from '../billing'
+import { trackPixCheckout, trackPixPurchase } from '../metaPixel'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 const date = (value: string) => new Date(value + 'T12:00:00').toLocaleDateString('pt-BR')
@@ -26,6 +27,7 @@ export function PixCheckoutPage() {
   const navigate = useNavigate()
   const key = useRef<string | null>(null)
   const sending = useRef(false)
+  const checkoutStarted = useRef<string | undefined>()
   const [plan, setPlan] = useState<Plan | null>(null)
   const [billing, setBilling] = useState<Billing | null>(null)
   const [order, setOrder] = useState<PixOrder | null>(null)
@@ -83,6 +85,22 @@ export function PixCheckoutPage() {
   }, [accessToken, orderId, path, terminal])
 
   const status = current?.status
+  useEffect(() => {
+    if (!planCode || plan?.code !== planCode || billing?.pix_environment !== 'production') {
+      checkoutStarted.current = undefined
+      return
+    }
+    if (checkoutStarted.current === planCode) return
+    checkoutStarted.current = planCode
+    trackPixCheckout(plan.monthly_price)
+  }, [planCode, plan, billing?.pix_environment])
+
+  useEffect(() => {
+    if (current?.status === 'approved' && current.environment === 'production' && current.paid_until) {
+      trackPixPurchase(current.id, current.amount)
+    }
+  }, [current])
+
   const canShowQr = status === 'waiting' && current?.open
   useEffect(() => {
     setPix(null)

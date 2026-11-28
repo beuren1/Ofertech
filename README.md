@@ -202,6 +202,21 @@ No Google Search Console, selecione a propriedade verificada, abra
 **Sitemaps** e envie esse endereço. Use **Inspeção de URL** para testar uma
 página pública e conferir a canonical declarada.
 
+### Meta Pixel
+
+Na Vercel, adicione `VITE_META_PIXEL_ID` em **Settings → Environment Variables**
+no ambiente **Production**. O valor é público e entra no bundle durante o build.
+Sem um ID numérico, a integração fica desativada. Publique manualmente e confira
+os eventos em **Meta Events Manager → Test Events**, com o consentimento ligado
+e desligado. Mantenha o reconhecimento avançado automático e as regras
+automáticas de eventos desativados para esse Pixel.
+
+O Pixel carrega em um frame isolado após o consentimento. `PageView` inclui a
+rota pública em `page_path`, enquanto a URL do documento do Pixel é a do frame.
+O checkout e a compra medem apenas Pix de produção. A compra é registrada
+quando o navegador vê um pedido aprovado pelo backend, uma vez por pedido
+no armazenamento desse navegador.
+
 ### Authentication
 
 O link **Esqueci minha senha** envia uma solicitação à fila do Django. A resposta

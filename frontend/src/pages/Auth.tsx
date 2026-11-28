@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, type Location } from 'react-router-dom'
 import { Eye, EyeOff } from 'lucide-react'
 import { getErrorMessage, useAuth } from '../auth'
+import { trackRegistration } from '../metaPixel'
 import { BrandFooter, BrandLink, BRAND_DESCRIPTION, SLOGAN } from '../components/Brand'
 
 export function AuthPage({ mode, editorLocation }: { mode: 'login' | 'register'; editorLocation?: Location }) {
@@ -21,7 +22,10 @@ export function AuthPage({ mode, editorLocation }: { mode: 'login' | 'register';
     setSubmitting(true)
     setFormError(null)
     try {
-      if (register) await createAccount(name, email, password)
+      if (register) {
+        await createAccount(name, email, password)
+        trackRegistration()
+      }
       else await login(email, password)
       const destination = location.state?.returnToPlans ? '/plans' : location.state?.returnToStore ? '/store' : '/dashboard'
       navigate(editorLocation ?? destination, { replace: true })
