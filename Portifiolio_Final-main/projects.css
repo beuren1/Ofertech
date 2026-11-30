@@ -1,0 +1,325 @@
+/* =========================
+   HERO
+========================= */
+
+.portfolio-hero {
+  background: #efefef;
+
+  padding: 120px 0 90px;
+
+  text-align: center;
+}
+
+.portfolio-text h1 {
+  font-size: clamp(3rem, 8vw, 5.375rem);
+  font-weight: 900;
+
+  color: #2d2d2d;
+
+  margin-bottom: 20px;
+}
+
+.portfolio-text p {
+  max-width: 620px;
+
+  margin: 0 auto;
+
+  font-size: 22px;
+  line-height: 1.6;
+
+  color: #666;
+}
+
+.project-category-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  width: 88%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 32px 0 8px;
+}
+
+.project-category-nav a,
+.project-category-nav a:visited {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.2s, color 0.2s, transform 0.2s;
+}
+
+.project-category-nav a:hover,
+.project-category-nav a:focus-visible {
+  background: #164e63;
+  color: #fff;
+  transform: translateY(-2px);
+}
+
+.project-category-nav a:focus-visible {
+  outline: 3px solid #0891b2;
+  outline-offset: 3px;
+}
+
+/* =========================
+   CATEGORIAS
+========================= */
+
+.project-category {
+  width: 100%;
+
+  padding: 70px 0;
+}
+
+.category-title {
+  width: 88%;
+  max-width: 1200px;
+
+  margin: 0 auto 35px;
+
+  font-size: 38px;
+  font-weight: 800;
+
+  color: #222;
+}
+
+/* =========================
+   CARDS
+========================= */
+
+.project-card {
+  background: #fff;
+
+  border-radius: 16px;
+
+  overflow: hidden;
+
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+
+  transition:
+    transform 0.3s,
+    box-shadow 0.3s;
+}
+
+.project-card:hover {
+  transform: translateY(-8px);
+
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.12);
+}
+
+.project-card img {
+  width: 100%;
+  height: 260px;
+
+  object-fit: cover;
+
+  display: block;
+}
+
+.project-info {
+  padding: 30px;
+}
+
+.project-info h3 {
+  margin-bottom: 10px;
+
+  font-size: 28px;
+
+  color: #222;
+}
+
+.project-info p {
+  margin-bottom: 16px;
+
+  font-size: 17px;
+  line-height: 1.7;
+
+  color: #555;
+}
+
+/* =========================
+   BOTÕES
+========================= */
+
+.project-buttons {
+  display: flex;
+
+  gap: 16px;
+
+  margin-top: 26px;
+
+  flex-wrap: wrap;
+}
+
+.project-buttons a,
+.project-buttons a:visited {
+  padding: 12px 22px;
+
+  border-radius: 40px;
+
+  background: #111;
+
+  color: #fff;
+
+  text-decoration: none;
+
+  font-size: 16px;
+
+  transition: 0.3s;
+}
+
+.project-buttons a:hover {
+  opacity: 0.75;
+
+  transform: translateY(-2px);
+}
+
+/* =========================
+   GRID
+========================= */
+
+.projects-grid {
+  width: 88%;
+  max-width: 1200px;
+
+  margin: 0 auto;
+
+  display: grid;
+
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  gap: 36px;
+  align-items: stretch;
+}
+
+/* RESPONSIVO */
+
+@media (max-width: 900px) {
+
+  .portfolio-text h1 {
+    font-size: 54px;
+  }
+
+  .portfolio-text p {
+    width: 88%;
+
+    font-size: 18px;
+  }
+
+  .category-title {
+    font-size: 32px;
+  }
+
+  .projects-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+
+    gap: 24px;
+
+    text-align: center;
+  }
+}
+
+@media (max-width: 768px) {
+
+  .project-category {
+    padding: 45px 0;
+  }
+
+  .category-title {
+    width: 90%;
+
+    font-size: 28px;
+  }
+
+  .project-card img {
+    height: 220px;
+  }
+
+  .project-info {
+    padding: 22px;
+  }
+
+  .project-info h3 {
+    font-size: 24px;
+  }
+
+  .project-info p {
+    font-size: 16px;
+  }
+
+  .project-buttons {
+    gap: 10px;
+  }
+}
+
+.project-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.project-tags .tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid #334155;
+  border-radius: 6px;
+  background: #1e293b;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.project-tags .tag-type {
+  background: #164e63;
+  border-color: #0891b2;
+  color: #a5f3fc;
+}
+
+/* ==========================================
+   ALINHAR BOTÕES DOS PROJETOS
+========================================== */
+
+
+/* Cada cartão organiza seu conteúdo verticalmente */
+.projects-grid .project-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+/* A área de informações ocupa o espaço do cartão */
+.projects-grid .project-card .project-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+/* Empurra os botões para o final */
+.projects-grid .project-card .project-buttons {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+/* Mantém os botões organizados */
+.projects-grid .project-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}

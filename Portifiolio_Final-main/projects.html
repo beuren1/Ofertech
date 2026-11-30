@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>JB | Projetos</title>
+
+  <meta name="description" content="Explore os projetos de Josué Beuren: e-commerce, aplicações full stack, dashboards e landing pages.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Josué Beuren | Projetos">
+  <meta property="og:description" content="Explore os projetos de Josué Beuren: e-commerce, aplicações full stack, dashboards e landing pages.">
+
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="projects.css">
+
+  <script src="script.js" defer></script>
+</head>
+
+<body class="page-projects">
+  <a class="skip-link" href="#main-content" data-i18n="skipContent">Pular para o conteúdo</a>
+
+  <!-- HEADER -->
+
+  <header id="header">
+    <div class="header-inner">
+
+      <a href="index.html" class="logo">JB</a>
+
+      <nav id="main-navigation" class="main-nav" aria-label="Principal" data-i18n-aria-label="mainNavigation">
+        <a href="about.html" data-i18n="navAbout">
+          sobre
+        </a>
+
+        <a href="projects.html" class="active" aria-current="page" data-i18n="navProjects">
+          projetos
+        </a>
+
+        <a href="contact.html" data-i18n="navContact">
+          contato
+        </a>
+      </nav>
+
+      <button type="button" class="menu-toggle" aria-controls="main-navigation" aria-expanded="false" data-i18n="menu">Menu</button>
+
+    <div class="header-actions">
+        <button type="button" class="lang-btn" aria-label="Switch to English">PT / EN</button>
+
+        <a href="https://www.linkedin.com/in/josue-beuren/" class="social-link" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">in</a>
+        <a href="https://www.instagram.com/emaxter123456/" class="social-link" aria-label="Instagram" target="_blank" rel="noopener noreferrer">◎</a>
+        <a href="mailto:josuebeurensilvaa@gmail.com" class="social-link" aria-label="Email">@</a>
+      </div>
+
+    </div>
+  </header>
+
+<main id="main-content" tabindex="-1">
+
+  <!-- HERO -->
+
+  <section class="portfolio-hero">
+    <div class="portfolio-text">
+
+      <h1 data-i18n="portfolioTitle">
+        Portfolio
+      </h1>
+
+      <p data-i18n="portfolioText">
+        Confira alguns projetos que desenvolvi
+        durante meus estudos e prática profissional.
+      </p>
+
+    </div>
+  </section>
+
+  <nav class="project-category-nav" aria-label="Categorias de projetos">
+    <a href="#full-stack" data-i18n="fullStackCategory">Full Stack</a>
+    <a href="#ecommerce-react" data-i18n="reactCategory">E-commerce / React</a>
+    <a href="#landing-pages" data-i18n="landingPagesCategory">Landing Pages</a>
+    <a href="#catalogo" data-i18n="catalogTitle">Catálogo</a>
+  </nav>
+
+  <!-- =====================================
+       FULL STACK
+  ====================================== -->
+
+  <section id="full-stack" class="project-category">
+
+    <h2 class="category-title" data-i18n="fullStackCategory">
+      Full Stack
+    </h2>
+
+    <div class="projects-grid">
+
+      <article id="ofertech" class="project-card">
+        <img src="assets/optimized/ofertech-960.jpg" alt="Ofertech" width="960" height="540" decoding="async" loading="lazy">
+
+        <div class="project-info">
+          <h3>Ofertech</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Full Stack</span>
+            <span class="tag">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Python</span>
+            <span class="tag">Django</span>
+          </div>
+
+          <p data-i18n="ofertechSummary">Meu primeiro projeto real: uma plataforma para criar ofertas e materiais promocionais para lojas.</p>
+          <p data-i18n="ofertechDescription">A Ofertech permite criar, editar e salvar banners, encartes, cartazes, etiquetas e campanhas promocionais. A plataforma também permite criar banners em lote e exportar artes para divulgação ou impressão.</p>
+
+          <div class="project-buttons">
+            <a href="https://www.ofertech.com.br/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Ofertech" aria-label="Ver projeto — Ofertech">Ver projeto</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- CINEVERSE -->
+
+      <article id="cineverse" class="project-card">
+
+        <img src="assets/optimized/cineverse-640.jpg" alt="CineVerse - plataforma para descobrir filmes e séries" width="640" height="292" decoding="async" loading="lazy" srcset="assets/optimized/cineverse-640.jpg 640w, assets/optimized/cineverse-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>CineVerse</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Full Stack</span>
+            <span class="tag">Next.js</span>
+            <span class="tag">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Tailwind CSS</span>
+            <span class="tag">TMDB API</span>
+            <span class="tag">TanStack Query</span>
+            <span class="tag">Zustand</span>
+            <span class="tag">Motion</span>
+          </div>
+
+          <p data-i18n="cineverseDescription1">Plataforma responsiva para descobrir filmes e séries, com busca, catálogos, filtros e páginas de detalhes com elenco, notas, trailers e recomendações.</p>
+
+          <p data-i18n="cineverseDescription2">Desenvolvida com Next.js App Router, React, TypeScript, Tailwind CSS, TanStack Query, Zustand e Motion. Integra a API do TMDB por uma rota server-side, mantendo a chave protegida no servidor.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/Cine" target="_blank" rel="noopener noreferrer" aria-label="GitHub — CineVerse">GitHub</a>
+
+            <a href="https://cineverse-kappa-seven.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="CineVerse" aria-label="Ver projeto — CineVerse">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+      <!-- BEUREN STORE -->
+
+      <article id="beuren-store" class="project-card">
+
+        <img src="assets/optimized/foto10-640.jpg" alt="Beuren Store - E-commerce Full Stack" width="1909" height="853" decoding="async" loading="lazy" srcset="assets/optimized/foto10-640.jpg 640w, assets/optimized/foto10-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>Beuren Store</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Full Stack</span>
+            <span class="tag">JavaScript</span>
+            <span class="tag">SCSS</span>
+            <span class="tag">Python</span>
+            <span class="tag">Django</span>
+            <span class="tag">DRF</span>
+            <span class="tag">PostgreSQL</span>
+            <span class="tag">REST API</span>
+          </div>
+
+          <p data-i18n="projectDescription1">E-commerce Full Stack com catálogo dinâmico de produtos, cadastro e login de usuários, carrinho persistente, checkout e histórico de pedidos.</p>
+
+          <p data-i18n="projectDescription2">Frontend desenvolvido com HTML, SCSS e JavaScript. Backend com Django REST Framework, API REST e PostgreSQL. Aplicação hospedada na Vercel e Render.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/LandingPageStore" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Beuren Store">GitHub</a>
+
+            <a href="https://landing-page-store-lxu1.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Beuren Store" aria-label="Ver projeto — Beuren Store">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+      <!-- TWITTER CLONE -->
+
+      <article id="twitter-clone" class="project-card">
+
+        <img src="assets/optimized/twiter-640.jpg" alt="Twitter Clone" width="1888" height="835" decoding="async" loading="lazy" srcset="assets/optimized/twiter-640.jpg 640w, assets/optimized/twiter-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>Twitter Clone</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Full Stack</span>
+            <span class="tag">React</span>
+            <span class="tag">Django</span>
+            <span class="tag">DRF</span>
+            <span class="tag">PostgreSQL</span>
+            <span class="tag">JWT</span>
+            <span class="tag">REST API</span>
+          </div>
+
+          <p data-i18n="projectDescription3">Rede social Full Stack com cadastro, autenticação JWT, criação e edição de posts, feed, seguidores, curtidas e comentários.</p>
+
+          <p data-i18n="projectDescription4">Frontend desenvolvido em React e backend com Django REST Framework, PostgreSQL e API REST.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/twiter_clone" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Twitter Clone">GitHub</a>
+
+            <a href="https://twiter-clone-smoky.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Twitter Clone" aria-label="Ver projeto — Twitter Clone">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <!-- =====================================
+       E-COMMERCE / REACT
+  ====================================== -->
+
+  <section id="ecommerce-react" class="project-category">
+
+    <h2 class="category-title" data-i18n="reactCategory">
+      E-commerce / React
+    </h2>
+
+    <div class="projects-grid">
+
+      <!-- EFOOD -->
+
+      <article id="efood" class="project-card">
+
+        <img src="assets/optimized/foto9-640.jpg" alt="Projeto eFood" width="1911" height="849" decoding="async" loading="lazy" srcset="assets/optimized/foto9-640.jpg 640w, assets/optimized/foto9-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>Projeto eFood</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Redux Toolkit</span>
+            <span class="tag">RTK Query</span>
+            <span class="tag">Styled Components</span>
+            <span class="tag">API REST</span>
+          </div>
+
+          <p data-i18n="projectDescription5">Aplicação inspirada em delivery de restaurantes, exibindo cards, categorias e informações vindas de uma API.</p>
+
+          <p data-i18n="projectDescription6">Desenvolvida com React, Styled Components, React Router, Redux Toolkit e consumo de API.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/E-food" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Projeto eFood">GitHub</a>
+
+            <a href="https://efood-ebac-nu.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Projeto eFood" aria-label="Ver projeto — Projeto eFood">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+      <!-- =====================================
+           FINTRACK - NOVO PROJETO
+      ====================================== -->
+
+      <article id="fintrack" class="project-card">
+
+        <img src="assets/optimized/download--1--640.jpg" alt="FinTrack - Dashboard financeiro em React" width="1895" height="850" decoding="async" loading="lazy" srcset="assets/optimized/download--1--640.jpg 640w, assets/optimized/download--1--1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>FinTrack</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Vite</span>
+            <span class="tag">Recharts</span>
+            <span class="tag">LocalStorage</span>
+            <span class="tag" data-i18n="responsivo">Responsivo</span>
+          </div>
+
+          <p data-i18n="projectDescription7">Dashboard financeiro para gerenciamento de receitas, despesas e metas pessoais, com gráficos interativos, filtros por categoria, pesquisa e acompanhamento do saldo em tempo real.</p>
+
+          <p data-i18n="projectDescription8">Desenvolvido com React, TypeScript, Vite e Recharts. Possui relatórios financeiros, exportação CSV, backup e restauração em JSON, persistência de dados no navegador e interface responsiva.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/FinTrack" target="_blank" rel="noopener noreferrer" aria-label="GitHub — FinTrack">GitHub</a>
+
+            <a href="https://fin-track-wine-seven.vercel.app/#dashboard" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="FinTrack" aria-label="Ver projeto — FinTrack">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <!-- =====================================
+     LANDING PAGES
+====================================== -->
+
+  <section id="landing-pages" class="project-category">
+
+    <h2 class="category-title" data-i18n="landingPagesCategory">
+      Landing Pages
+    </h2>
+
+    <div class="projects-grid">
+
+
+      <article id="checkpoint" class="project-card">
+        <img src="assets/checkpoint.svg" alt="Checkpoint: landing page gamer com controle e detalhes em verde" width="1834" height="839" decoding="async" loading="lazy" sizes="(max-width: 900px) 88vw, 600px">
+        <div class="project-info">
+          <h3>Checkpoint</h3>
+          <div class="project-tags"><span class="tag tag-type">Landing Page</span><span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span><span class="tag">LocalStorage</span><span class="tag" data-i18n="responsivo">Responsivo</span></div>
+          <p data-i18n="checkpointDescription">Landing page gamer com catálogo de jogos e acessórios, filtros por categoria e carrinho funcional com quantidades, remoção de itens e cálculo automático do total.</p>
+          <p data-i18n="checkpointDetails">Desenvolvida com HTML, CSS e JavaScript, com carrinho salvo no navegador, FAQ expansível, formulário de contato e resumo de pedido demonstrativo, sem pagamento real.</p>
+          <div class="project-buttons">
+            <a href="https://github.com/beuren1/tarefa9" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Checkpoint">GitHub</a>
+            <a href="https://tarefa9.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Checkpoint" aria-label="Ver projeto — Checkpoint">Ver projeto</a>
+          </div>
+        </div>
+      </article>
+
+      <article id="neural" class="project-card">
+        <img src="assets/optimized/neural-1280.jpg" alt="Landing page do NeuralAI, plataforma de inteligência artificial" width="1280" height="573" decoding="async" loading="lazy" srcset="assets/optimized/neural-640.jpg 640w, assets/optimized/neural-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+        <div class="project-info">
+          <h3>Neural</h3>
+          <div class="project-tags">
+            <span class="tag tag-type">Landing Page</span>
+            <span class="tag">React</span>
+            <span class="tag">TypeScript</span>
+            <span class="tag">Vite</span>
+            <span class="tag">Framer Motion</span>
+            <span class="tag" data-i18n="responsivo">Responsivo</span>
+          </div>
+          <p data-i18n="neuralDescription">Landing page de uma plataforma de inteligência artificial para ajudar na criação de ideias, textos e organização de tarefas.</p>
+          <p data-i18n="neuralDetails">Apresenta recursos, planos e exemplos de conversas com uma assistente de IA.</p>
+          <div class="project-buttons">
+            <a href="https://github.com/beuren1/Neural" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Neural">GitHub</a>
+            <a href="https://neural-js8m-sage.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Neural" aria-label="Ver projeto — Neural">Ver projeto</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- EBAC TECH TALKS -->
+
+      <article id="evento" class="project-card">
+
+        <img src="assets/optimized/foto8-640.jpg" alt="EBAC Tech Talks" width="1894" height="821" decoding="async" loading="lazy" srcset="assets/optimized/foto8-640.jpg 640w, assets/optimized/foto8-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>EBAC Tech Talks</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Landing Page</span>
+            <span class="tag">HTML5</span>
+            <span class="tag">SCSS</span>
+            <span class="tag">JavaScript</span>
+            <span class="tag" data-i18n="responsivo">Responsivo</span>
+          </div>
+
+          <p data-i18n="projectDescription9">Landing page desenvolvida para divulgação de um evento de tecnologia.</p>
+
+          <p data-i18n="projectDescription10">Projeto responsivo com informações do evento, localização e chamada principal.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/ebac_tech_talks" target="_blank" rel="noopener noreferrer" aria-label="GitHub — EBAC Tech Talks">GitHub</a>
+
+            <a href="https://ebac-tech-talks-jade-three.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="EBAC Tech Talks" aria-label="Ver projeto — EBAC Tech Talks">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+      <!-- NEXORA -->
+
+      <article id="nexora" class="project-card">
+
+        <img src="assets/optimized/nexora-640.jpg" alt="Nexora Landing Page" width="1920" height="836" decoding="async" loading="lazy" srcset="assets/optimized/nexora-640.jpg 640w, assets/optimized/nexora-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+
+        <div class="project-info">
+
+          <h3>Nexora</h3>
+
+          <div class="project-tags">
+            <span class="tag tag-type">Landing Page</span>
+            <span class="tag">HTML5</span>
+            <span class="tag">CSS3</span>
+            <span class="tag">JavaScript</span>
+            <span class="tag">UI Design</span>
+            <span class="tag" data-i18n="responsivo">Responsivo</span>
+          </div>
+
+          <p data-i18n="projectDescription11">Landing page moderna para uma plataforma fictícia de produtividade e inteligência artificial.</p>
+
+          <p data-i18n="projectDescription12">Layout responsivo com animações, planos, FAQ e dashboard visual.</p>
+
+          <div class="project-buttons">
+
+            <a href="https://github.com/beuren1/nexora" target="_blank" rel="noopener noreferrer" aria-label="GitHub — Nexora">GitHub</a>
+
+            <a href="https://nexora-ten-dusky.vercel.app/" target="_blank" rel="noopener noreferrer" data-i18n="viewProject" data-project-name="Nexora" aria-label="Ver projeto — Nexora">Ver projeto</a>
+
+          </div>
+
+        </div>
+
+      </article>
+
+    </div>
+
+  </section>
+
+  <section id="catalogo" class="project-category" aria-labelledby="catalog-title">
+    <h2 id="catalog-title" class="category-title" data-i18n="catalogTitle">Catálogo</h2>
+    <div class="projects-grid">
+      <article id="cosmeticos" class="project-card">
+        <img src="assets/optimized/foto7-640.jpg" alt="Loja de Cosméticos" width="1920" height="855" decoding="async" loading="lazy" srcset="assets/optimized/foto7-640.jpg 640w, assets/optimized/foto7-1280.jpg 1280w" sizes="(max-width: 900px) 88vw, 600px">
+        <div class="project-info">
+          <h3 data-i18n="projPage1Title">Loja de Cosméticos</h3>
+          <div class="project-tags"><span class="tag">HTML5</span><span class="tag">CSS3</span><span class="tag">JavaScript</span></div>
+          <p data-i18n="projPage1Text1">Site de catálogo para venda de cosméticos, com seções de produtos, categorias, contato e layout responsivo.</p>
+          <p data-i18n="projPage1Text2">Foi desenvolvido com HTML semântico, CSS personalizado e JavaScript para interações básicas da página.</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+
+  </main>
+
+<footer id="footer">
+
+    <div class="footer-inner">
+
+      <p>© 2026 Josué Beuren</p>
+
+      <div class="footer-nav">
+
+        <a href="about.html" data-i18n="navAbout">
+          sobre
+        </a>
+
+        <a href="projects.html" data-i18n="navProjects">
+          projetos
+        </a>
+
+        <a href="contact.html" data-i18n="navContact">
+          contato
+        </a>
+
+      </div>
+
+    </div>
+
+  </footer>
+
+</body>
+
+</html>
